@@ -6,8 +6,8 @@ import { seeded, stream } from "./rng";
 import { node as dNode, revealSecrets, regionDungeons, maybeGenerateProcedural } from "./dungeon";
 import { npcFor, adjust, remember, killNpc } from "./npc";
 import { chestLoot } from "./encounter";
-import { addItem } from "./economy";
-import { resolveFreeform, resolveBribe, interpretLocal, type FreeCtx, type Effect } from "./skills";
+import { addItem, itemName, rollAffix } from "./economy";
+import { resolveFreeform, resolveBribe, previewOdds, interpretLocal, type FreeCtx, type Effect } from "./skills";
 import { interpretAction } from "./ai";
 import { deriveStats, clamp, makeRoll, rollDice } from "./engine";
 import { record, legend, addFact, timeline, checkTitles, today } from "./campaign";
@@ -22,7 +22,7 @@ import { sfx } from "./audio";
 import { sanitizeInput } from "./security";
 import { checkInvariants } from "./engine";
 import {
-  startFight, rollModal, passTime, giveXp, rewardAchievements, narrateAsync, codex, autosave, goTown, updateMapHint, sceneName, handleNews,
+  startFight, rollModal, passTime, giveXp, rewardAchievements, narrateAsync, codex, autosave, goTown, updateMapHint, sceneName, handleNews, pendingNow,
 } from "./controller";
 import { openShop } from "./town";
 import type { DNode, Dungeon, GameState } from "./types";
@@ -33,6 +33,7 @@ let room: Room | null = null;
 let handlers: Record<string, () => Promise<void> | void> = {};
 let evCtx: FreeCtx & { level: number; lootMult: number; npcId?: string } | null = null;
 let pendingCombat = false;
+let attackedNpc = false;
 let onEventDone: (() => void) | null = null;
 let hpChange = 0;
 
@@ -49,7 +50,7 @@ function openEvent(o: { title: string; desc: string; icon: string; options: OptD
   notify();
 }
 export async function eventOption(id: string) {
-  if (ui.busy && ui.event?.stage !== "choose") return;
+  if (ui.busy) return;
   if (!ui.event || ui.event.stage !== "choose") return;
   const h = handlers[id];
   if (!h) return;
@@ -67,10 +68,17 @@ export async function eventContinue() {
   if (pendingCombat) {
     pendingCombat = false;
     ui.busy = true;
-    const inTown = getS().loc.kind === "town";
-    const res = await startFight(room?.d ?? regionDungeons(getS(), getS().loc.region)[0], room?.n ?? null, inTown ? "guards" : "combat", inTown ? "Town Guard" : "Ambush");
+    const S = getS();
+    const inTown = S.loc.kind === "town";
+    const foe = attackedNpc && evCtx?.npcId ? S.npcs[evCtx.npcId] : null;
+    attackedNpc = false;
+    const res = await startFight(room?.d ?? regionDungeons(S, S.loc.region)[0], room?.n ?? null, inTown ? "guards" : "combat", foe ? foe.name : inTown ? "Town Guard" : "Ambush", foe ? { name: foe.name, template: foe.template } : undefined);
     ui.busy = false;
-    if (res === "victory") { if (evCtx?.npcId) { const n = getS().npcs[evCtx.npcId]; if (n && !n.alive) { /* already dead */ } else if (n && room) { killNpc(getS(), n.id); addFact(getS(), { type: "death", subject: n.id, object: n.id, text: `${n.name} was killed by the player.`, priority: "MAJOR" }); legend(getS(), `Killed ${n.name}.`); } } cb?.(); completeNode(); }
+    if (res === "victory") {
+      // Only someone you chose to fight can die by your hand.
+      if (foe?.alive) { killNpc(S, foe.id); addFact(S, { type: "death", subject: foe.id, object: foe.id, text: `${foe.name} was killed by the player.`, priority: "MAJOR" }); legend(S, `Killed ${foe.name}.`); }
+      cb?.(); completeNode();
+    }
     return;
   }
   cb?.();
@@ -78,7 +86,9 @@ export async function eventContinue() {
 }
 function showResult(lines: string[], success?: boolean) {
   if (!ui.event) return;
-  ui.event.stage = "result"; ui.event.result = lines; ui.event.success = success; ui.event.options = []; ui.event.freeform = false;
+  ui.event.stage = "result"; ui.event.result = lines; ui.event.success = success; ui.event.options = []; ui.event.freeform = false; ui.event.hint = "";
+  // The outcome is final: quitting now must not let you collect it twice.
+  if (room && !pendingCombat) { room.n.done = true; autosave(); }
   notify();
 }
 async function narrateResult(kind: string, engine: string, vars: Record<string, string>, fb: string, intent?: string) {
@@ -106,13 +116,16 @@ async function applyFx(fx: Effect[], ctx: { level: number; lootMult: number; npc
         if (n) { adjust(n, e.rel ?? {}); if (e.mem) remember(n, e.mem); out.push(`${n.name}: ${Object.entries(e.rel ?? {}).map(([k, v]) => `${k} ${(v as number) > 0 ? "+" : ""}${v}`).join(", ") || "remembers this"}`); }
         break;
       }
+      case "cost": S.player.gold = Math.max(0, S.player.gold - e.n); out.push(`−${e.n} gold`); break;
+      case "repair": { for (const i of S.player.inventory) if (D.items[i.id].durability) i.dur = D.items[i.id].durability; out.push("Your gear is made good as new"); break; }
+      case "item": addItem(S, e.id, e.n ?? 1); out.push(`+${D.items[e.id].name}`); break;
       case "loot": {
         const m = (e.mult ?? 1) * ctx.lootMult;
         const loot = chestLoot(S, ctx.level, r);
         const gold = Math.round(loot.gold * m);
         S.player.gold += gold;
         if (gold) out.push(`+${gold} gold`);
-        for (const it of loot.items) if (r.chance(Math.min(1, m))) { addItem(S, it.id, it.qty); out.push(`+${D.items[it.id].name}${it.qty > 1 ? " ×" + it.qty : ""}`); }
+        for (const it of loot.items) if (r.chance(Math.min(1, m))) { const inst = addItem(S, it.id, it.qty); rollAffix(inst, Math.ceil(ctx.level / 3), r); out.push(`+${inst ? itemName(inst) : D.items[it.id].name}${it.qty > 1 ? " ×" + it.qty : ""}`); }
         if (gold) sfx("coin");
         break;
       }
@@ -167,10 +180,14 @@ export function completeNode() {
   if (pr.success && d.nodes.some((x) => x.hidden) && revealSecrets(d)) pushLog("✦ Your keen eyes spot a hidden passage!", "good");
   const t = checkTitles(S); for (const x of t) { toast(`Title: ${x}`, "good"); pushLog(`★ You are now known as "${x}".`, "news"); }
   rewardAchievements();
+  S.fight = undefined;
   if (n.type === "boss") { clearDungeon(d); return; }
   ui.screen = "dungeon"; ui.modal = null; ui.event = null; ui.victory = null;
+  if (ui.pendingLevel && pendingNow().length) ui.modal = "levelup";
   stage.refresh(); updateMapHint(); autosave(); notify();
 }
+/** Re-attach a room after loading a save made mid-fight. */
+export function resumeRoom(d: Dungeon, n: DNode) { room = { d, n }; evCtx = null; pendingCombat = false; }
 function clearDungeon(d: Dungeon) {
   const S = getS();
   d.cleared = true; d.clearedDay = today(S);
@@ -200,11 +217,19 @@ function clearDungeon(d: Dungeon) {
 }
 
 // ---------- room dispatcher ----------
-const pick = (arr: any[], seed: number): any => seeded(seed).pick(arr);
+/** Pick by room seed, skipping anything seen in the last few rooms so scenes don't repeat back to back. */
+const pick = (arr: any[], seed: number): any => {
+  const S = getS();
+  const seen: string[] = S.flags.seenRooms ?? [];
+  const fresh = arr.filter((t) => !seen.includes(t.id));
+  const t = seeded(seed).pick(fresh.length ? fresh : arr);
+  S.flags.seenRooms = [...seen.filter((x) => x !== t.id), t.id].slice(-14);
+  return t;
+};
 export async function resolveNode(d: Dungeon, n: DNode) {
   const S = getS();
   room = { d, n };
-  evCtx = null; pendingCombat = false;
+  evCtx = null; pendingCombat = false; attackedNpc = false;
   const lvl = d.level;
   pushLog(`➤ ${D.roomTypes[n.type].label}`, "sys");
   if (n.type !== "entrance") narrateAsync("room", `Entering a ${D.roomTypes[n.type].label} in ${d.name}`, {}, "room." + (n.type === "event" ? "event" : n.type));
@@ -263,7 +288,7 @@ async function runPreset(label: string, intent: string, skill: string, risk: str
   record(S, `${intent}${res.success ? "_success" : "_failure"}`, { targets: ctx.npcId ? [ctx.npcId] : [], tags: [intent, res.success ? "success" : "failure"], direct: fxLines.slice(0, 3) });
   pushLog(`${label}: ${res.success ? "success" : "failure"} (${res.roll.total} vs ${res.dc})`, "roll");
   showResult(lines, res.success);
-  await narrateResult("skill_check", `${label}: rolled ${res.roll.total} vs DC ${res.dc}: ${res.success ? "SUCCESS" : "FAILURE"}. ${fxLines.join("; ")}`, { actor: ctx.npcId ? S.npcs[ctx.npcId]?.name ?? "someone" : "the scene" }, res.roll.crit ? "crit_success" : res.roll.fumble ? "crit_failure" : res.success ? "success" : "failure", label);
+  await narrateResult("skill_check", `${label}: rolled ${res.roll.total} vs DC ${res.dc}: ${res.success ? "SUCCESS" : "FAILURE"}. ${fxLines.join("; ")}`, { actor: ctx.npcId ? S.npcs[ctx.npcId]?.name ?? "" : "" }, res.roll.crit ? "crit_success" : res.roll.fumble ? "crit_failure" : res.success ? "success" : "failure", label);
   void successText; void failText;
 }
 async function openTemplate(d: Dungeon, n: DNode, cat: string, t: any, lvl: number) {
@@ -284,33 +309,63 @@ async function openSocial(d: Dungeon, n: DNode, t: any, lvl: number) {
   const sp = deriveStats(S.player);
   const intSkill = sp.mods.STR > sp.mods.CHA ? "STR" : "CHA";
   const thr = Math.round((15 + npc.greed * 0.5) * (1 + S.player.level * 0.35));
-  const opts: OptDef[] = [
-    { id: "persuade", label: "💬 Persuade", sub: "CHA check", run: () => runPreset("Persuade", "persuade", "CHA", "medium", "", "") },
-    { id: "intimidate", label: "😠 Intimidate", sub: `${intSkill} check`, run: () => runPreset("Intimidate", "intimidate", intSkill, "medium", "", "") },
-    { id: "deceive", label: "🎭 Lie", sub: "CHA check, risky", run: () => runPreset("Deceive", "deceive", "CHA", "high", "", "") },
-    ...[0.7, 1.4].map((m, i) => ({
-      id: "bribe" + i, label: `🪙 Bribe ${Math.round(thr * m)}g`, sub: `greed ${npc.greed > 70 ? "high" : npc.greed > 40 ? "moderate" : "low"}`, disabled: S.player.gold < Math.round(thr * m),
+  const scene = SCENES[t.id] ?? SCENES.default;
+  evCtx.reward = scene.reward;
+  const ctx = evCtx;
+  const odds = (intent: string, skill: string, risk: string) => previewOdds(S, { intent, suggested_skill: skill, risk_level: risk }, ctx).text;
+  const all: Record<string, () => OptDef[]> = {
+    persuade: () => [{ id: "persuade", label: scene.persuade ?? "💬 Persuade", sub: odds("persuade", "CHA", "medium"), run: () => runPreset("Persuade", "persuade", "CHA", "medium", "", "") }],
+    intimidate: () => [{ id: "intimidate", label: scene.intimidate ?? "😠 Intimidate", sub: odds("intimidate", intSkill, "medium"), run: () => runPreset("Intimidate", "intimidate", intSkill, "medium", "", "") }],
+    deceive: () => [{ id: "deceive", label: scene.deceive ?? "🎭 Lie", sub: odds("deceive", "CHA", "high"), run: () => runPreset("Deceive", "deceive", "CHA", "high", "", "") }],
+    steal: () => [{ id: "steal", label: "🤏 Pickpocket", sub: odds("steal", "AGI", "high"), run: () => runPreset("Pickpocket", "steal", "AGI", "high", "", "") }],
+    aid: () => scene.aid ? [{ id: "aid", label: scene.aid.label, sub: odds("aid", scene.aid.skill, "low"), run: () => runPreset(scene.aid!.label.replace(/^\S+\s/, ""), "aid", scene.aid!.skill, "low", "", "") }] : [],
+    give: () => scene.give ? [{ id: "give", label: `${scene.give.label} (${giveCost}g)`, sub: "No check", disabled: S.player.gold < giveCost, run: async () => {
+      const fx = await applyFx([{ k: "cost", n: giveCost }, { k: "npc", id: npc.id, rel: { trust: 18, affection: 12, debt: 10 }, mem: "was given aid by the player" }, ...scene.reward, { k: "rep", axis: "heroic", n: 5 }, { k: "tag", tag: "charity" }, { k: "xp", n: 6 }], ctx);
+      record(S, "gave_aid", { targets: [npc.id], tags: ["mercy", "charity"], direct: [`Gave ${giveCost}g`] });
+      showResult([`${npc.name} takes it with both hands.`, ...fx], true);
+      await narrateResult("aid", `Player gave ${giveCost} gold to ${npc.name}`, { actor: npc.name }, "success");
+    } }] : [],
+    bribe: () => [{ id: "bribe", label: `🪙 ${scene.bribe ?? "Bribe"} (${thr}g)`, sub: `greed ${npc.greed > 70 ? "high" : npc.greed > 40 ? "moderate" : "low"}`, disabled: S.player.gold < thr,
       run: async () => {
-        const amt = Math.round(thr * m);
-        const b = resolveBribe(S, npc, amt);
+        const b = resolveBribe(S, npc, thr);
         if (b.roll) await rollModal(b.roll);
         const lines = [b.msg];
         if (b.ok) {
-          S.player.gold -= amt;
-          lines.push(`−${amt} gold`, ...(await applyFx([{ k: "loot", mult: 0.7 }, { k: "npc", id: npc.id, rel: { trust: 6, debt: -6 }, mem: "was bribed by the player" }, { k: "tag", tag: "bribery" }, { k: "rep", axis: "criminal", n: 1 }], evCtx!)));
-          record(S, "bribed_npc", { targets: [npc.id], tags: ["bribery", "success"], direct: [`Paid ${amt}`] });
-        } else await applyFx([{ k: "npc", id: npc.id, rel: b.insulted ? { hostility: 10, respect: -6 } : { trust: -2 }, mem: b.insulted ? "was insulted by a lowball bribe" : "refused the player's bribe" }], evCtx!);
+          lines.push(...(await applyFx([{ k: "cost", n: thr }, ...scene.reward, { k: "npc", id: npc.id, rel: { trust: 6, debt: -6 }, mem: "was bribed by the player" }, { k: "tag", tag: "bribery" }, { k: "rep", axis: "criminal", n: 1 }, { k: "xp", n: 4 }], ctx)));
+          record(S, "bribed_npc", { targets: [npc.id], tags: ["bribery", "success"], direct: [`Paid ${thr}`] });
+        } else await applyFx([{ k: "npc", id: npc.id, rel: { trust: -2 }, mem: "refused the player's bribe" }], ctx);
         showResult(lines, b.ok);
-        await narrateResult("bribe", `Bribe of ${amt} gold ${b.ok ? "accepted" : "refused"}`, { actor: npc.name }, b.ok ? "success" : "failure");
-      },
-    })),
-    { id: "steal", label: "🤏 Pickpocket", sub: "AGI check, wanted risk", run: () => runPreset("Pickpocket", "steal", "AGI", "high", "", "") },
-    ...(S.player.noncombat.includes("charm_person") && S.player.res >= 3 ? [{ id: "charm", label: "✨ Charm Person (3)", sub: "Advantage on next social check", run: () => { S.player.res -= 3; S.flags.charm = true; pushLog("Charm Person: your next social check has advantage.", "spell"); showResult(["Honeyed magic wraps your words. Your next social check has advantage."], true); } }] : []),
-    { id: "attack", label: "⚔ Attack", sub: "Starts combat", run: async () => { await applyFx([{ k: "combat" }, { k: "tag", tag: "violence" }, { k: "rep", axis: "heroic", n: -3 }], evCtx!); showResult([`You draw steel on ${npc.name}!`], false); } },
+        await narrateResult("bribe", `Bribe of ${thr} gold ${b.ok ? "accepted" : "refused"}`, { actor: npc.name }, b.ok ? "success" : "failure");
+      } }],
+  };
+  const giveCost = 8 + 4 * S.player.level;
+  const build = (): OptDef[] => [
+    ...scene.opts.flatMap((k) => all[k]?.() ?? []),
+    ...(S.player.noncombat.includes("charm_person") && S.player.res >= 3 && !S.flags.charm ? [{ id: "charm", label: "✨ Charm Person (3 mana)", sub: "Advantage on your next social check", run: () => {
+      S.player.res -= 3; S.flags.charm = true; pushLog("Charm Person: your next social check has advantage.", "spell"); sfx("spell"); show();
+      if (ui.event) ui.event.hint = "Honeyed magic wraps your words. Your next social check has advantage.";
+    } }] : []),
+    { id: "attack", label: "⚔ Attack", sub: "Starts a fight to the death", run: async () => { attackedNpc = true; await applyFx([{ k: "combat" }, { k: "tag", tag: "violence" }, { k: "rep", axis: "heroic", n: -3 }], ctx); showResult([`You draw steel on ${npc.name}!`], false); } },
     { id: "leave", label: "🚪 Leave", run: () => showResult(["You move on."], true) },
   ];
-  openEvent({ title: t.title, desc: `${t.desc} ${npc.name}, a ${npc.race} ${npc.occupation.toLowerCase()}, seems ${npc.traits[0]}.${mem} Stakes: ${t.stake}.`, icon: "💬", options: opts, freeform: true, npc: npc.id });
+  const show = () => openEvent({ title: t.title, desc: `${t.desc} ${npc.name}, a ${npc.race} ${npc.occupation.toLowerCase()}, seems ${npc.traits[0]}.${mem} At stake: ${t.stake}.`, icon: "💬", options: build(), freeform: true, npc: npc.id });
+  show();
 }
+interface Scene { opts: string[]; reward: Effect[]; persuade?: string; intimidate?: string; deceive?: string; bribe?: string; aid?: { label: string; skill: string }; give?: { label: string } }
+/** Each encounter offers its own choices and pays out its own stake. */
+const SCENES: Record<string, Scene> = {
+  default: { opts: ["persuade", "intimidate", "deceive", "bribe", "steal"], reward: [{ k: "loot", mult: 0.6 }] },
+  stranded_merchant: { opts: ["aid", "persuade", "intimidate", "steal"], persuade: "💬 Offer an escort for a cut", intimidate: "😠 Demand the strongbox", aid: { label: "🔧 Fix the broken wheel", skill: "STR" }, reward: [{ k: "loot", mult: 0.8 }, { k: "rep", axis: "merchant", n: 4 }] },
+  suspicious_guard: { opts: ["persuade", "deceive", "bribe", "intimidate"], persuade: "💬 Explain your business here", deceive: "🎭 Claim you're expected", bribe: "Slip them some coin", reward: [{ k: "reveal", chance: 1 }, { k: "knowledge" }] },
+  wounded_scout: { opts: ["aid", "persuade", "deceive", "steal"], aid: { label: "🩹 Bind their wounds", skill: "INT" }, persuade: "💬 Promise to deliver the report", deceive: "🎭 Pose as their contact", reward: [{ k: "knowledge" }, { k: "clue", text: "The scout's report marks where the enemy captain is weakest." }] },
+  drunk_noble: { opts: ["persuade", "deceive", "steal", "intimidate"], persuade: "💬 Flatter them shamelessly", deceive: "🎭 Pretend to be old friends", reward: [{ k: "loot", mult: 0.7 }, { k: "rep", axis: "political", n: 5 }] },
+  bandit_toll: { opts: ["intimidate", "bribe", "deceive", "persuade"], intimidate: "😠 Ask if today's worth dying for", bribe: "Pay the toll", deceive: "🎭 Say the Wardens are right behind you", persuade: "💬 Appeal to thieves' honour", reward: [{ k: "reveal", chance: 0.5 }, { k: "clue", text: "The toll collectors grumble about a captain who hoards everything below." }] },
+  cult_recruiter: { opts: ["deceive", "persuade", "intimidate"], deceive: "🎭 Feign interest in the hymn", persuade: "💬 Ask what they truly believe", reward: [{ k: "knowledge" }, { k: "clue", text: "The hymn's last verse names what the Choir fears: holy light." }] },
+  lost_scholar: { opts: ["aid", "persuade", "deceive"], aid: { label: "🗺 Help read the map", skill: "INT" }, persuade: "💬 Trade stories", reward: [{ k: "knowledge" }, { k: "reveal", chance: 0.6 }] },
+  refugee_family: { opts: ["give", "aid", "persuade"], give: { label: "🍞 Buy them food and blankets" }, aid: { label: "🔥 Build up their fire", skill: "VIT" }, persuade: "💬 Point them to safety", reward: [{ k: "clue", text: "The refugees describe who drove them out, and which way the raiders went." }, { k: "rep", axis: "heroic", n: 3 }] },
+  traveling_priest: { opts: ["aid", "give", "persuade"], aid: { label: "🩹 Tend the wounded together", skill: "INT" }, give: { label: "🙏 Donate to the caravan" }, persuade: "💬 Ask for a blessing", reward: [{ k: "heal", frac: 0.5 }, { k: "rep", axis: "religious", n: 4 }] },
+  grumpy_smith: { opts: ["aid", "persuade", "bribe"], aid: { label: "🔨 Work the bellows", skill: "VIT" }, persuade: "💬 Praise the craft", bribe: "Pay for rush work", reward: [{ k: "repair" }, { k: "item", id: "iron_ore", n: 2 }] },
+};
 const OBST: Record<string, { id: string; label: string; intent: string; skill: string; risk: string; sub: string }[]> = {
   lock: [{ id: "pick", label: "🔓 Pick the lock", intent: "lockpick", skill: "AGI", risk: "medium", sub: "AGI" }, { id: "force", label: "🔨 Break it open", intent: "force", skill: "STR", risk: "high", sub: "STR" }, { id: "search", label: "🔍 Search for a key", intent: "search", skill: "INT", risk: "low", sub: "INT" }],
   force: [{ id: "force", label: "💪 Heave the rubble", intent: "force", skill: "STR", risk: "medium", sub: "STR" }, { id: "search", label: "🔍 Find another way", intent: "search", skill: "INT", risk: "low", sub: "INT" }, { id: "arcane", label: "✨ Use magic", intent: "arcane", skill: "INT", risk: "high", sub: "INT" }],
@@ -324,7 +379,7 @@ async function openObstacle(d: Dungeon, n: DNode, t: any, lvl: number, lootMult:
   const skill = forced ?? t.skill;
   evCtx = freeformCtx({ obstacle: true, level: lvl, lootMult, dcBonus: Math.floor(lvl / 3) });
   const opts: OptDef[] = (OBST[skill] ?? OBST.lock).map((o) => ({
-    id: o.id, label: o.label, sub: o.sub, run: () => runPreset(o.label.replace(/^\S+\s/, ""), o.intent, o.skill, o.risk, "", "", o.intent === "search" ? [{ k: "knowledge" }] : []),
+    id: o.id, label: o.label, sub: previewOdds(S, { intent: o.intent, suggested_skill: o.skill, risk_level: o.risk }, evCtx!).text, run: () => runPreset(o.label.replace(/^\S+\s/, ""), o.intent, o.skill, o.risk, "", "", o.intent === "search" ? [{ k: "knowledge" }] : []),
   }));
   const known = S.player.noncombat;
   if (known.includes("knock") && S.player.res >= 4 && ["lock", "arcane"].includes(skill)) opts.unshift({ id: "knock", label: "🗝 Cast Knock (4)", sub: "No check", run: async () => { S.player.res -= 4; const fx = await applyFx([{ k: "loot", mult: lootMult }, { k: "xp", n: 4 }], evCtx!); showResult(["Knock: the way opens with a click.", ...fx], true); } });
@@ -334,14 +389,26 @@ async function openObstacle(d: Dungeon, n: DNode, t: any, lvl: number, lootMult:
 }
 async function openChoice(d: Dungeon, n: DNode, t: any, lvl: number) {
   const S = getS();
-  evCtx = freeformCtx({ obstacle: true, level: lvl, dcBonus: Math.floor(lvl / 3) });
+  evCtx = freeformCtx({ obstacle: true, creature: ["dying_foe", "gambler"].includes(t.id), level: lvl, dcBonus: Math.floor(lvl / 3) });
   const opts: OptDef[] = [];
-  if (t.id === "shrine_choice") {
-    opts.push({ id: "pray", label: "🙏 Offer a prayer (20g)", sub: "CHA — boon", disabled: S.player.gold < 20, run: async () => { S.player.gold -= 20; await runPreset("Offer a prayer", "persuade2", "CHA", "low", "", "", [{ k: "heal", frac: 0.4 }, { k: "clue", text: "The shrine's blessing speaks of a hidden vault below." }]); } });
-    opts.push({ id: "rob", label: "🤏 Take the offerings", sub: "AGI — curse risk", run: () => runPreset("Take the offerings", "force2", "AGI", "high", "", "", [{ k: "loot", mult: 1.5 }]) });
+  if (t.options) {
+    const ctx = evCtx;
+    for (const c of t.options) opts.push({
+      id: c.id, label: c.label, disabled: S.player.gold < (c.cost ?? 0),
+      sub: c.intent ? previewOdds(S, { intent: c.intent, suggested_skill: c.skill, risk_level: c.risk }, ctx).text : c.sub,
+      run: async () => {
+        if (c.cost) S.player.gold -= c.cost;
+        if (c.intent) return runPreset(c.label.replace(/^\S+\s/, ""), c.intent, c.skill, c.risk, "", "", c.fx);
+        showResult([c.text, ...(await applyFx(c.fx, ctx))], true);
+      },
+    });
+    opts.push({ id: "leave", label: "🚪 Leave", run: () => showResult(["You leave it be."], true) });
+  } else if (t.id === "shrine_choice") {
+    opts.push({ id: "pray", label: "🙏 Offer a prayer (20g)", sub: previewOdds(S, { intent: "pray", suggested_skill: "CHA", risk_level: "low" }, evCtx).text + " · healing", disabled: S.player.gold < 20, run: async () => { S.player.gold -= 20; await runPreset("Offer a prayer", "pray", "CHA", "low", "", "", [{ k: "heal", frac: 0.4 }, { k: "clue", text: "The shrine's blessing speaks of a hidden vault below." }]); } });
+    opts.push({ id: "rob", label: "🤏 Take the offerings", sub: previewOdds(S, { intent: "desecrate", suggested_skill: "AGI", risk_level: "high" }, evCtx).text + " · fail: cursed", run: () => runPreset("Take the offerings", "desecrate", "AGI", "high", "", "", [{ k: "loot", mult: 1.5 }]) });
     opts.push({ id: "leave", label: "🚪 Leave", run: () => showResult(["You leave the shrine in peace."], true) });
   } else {
-    opts.push({ id: "search", label: "🔍 Search the camp", sub: "INT", run: () => runPreset("Search the camp", "search", "INT", "low", "", "", [{ k: "clue", text: "A diary mentions a weakness the dungeon's master hides." }, { k: "knowledge" }]) });
+    opts.push({ id: "search", label: "🔍 Search the camp", sub: previewOdds(S, { intent: "search", suggested_skill: "INT", risk_level: "low" }, evCtx).text, run: () => runPreset("Search the camp", "search", "INT", "low", "", "", [{ k: "clue", text: "A diary mentions a weakness the dungeon's master hides." }, { k: "knowledge" }]) });
     opts.push({ id: "rest", label: "🔥 Rest a while", sub: "Heal 25%", run: async () => { const fx = await applyFx([{ k: "heal", frac: 0.25 }, { k: "time", hours: 3 }], evCtx!); showResult(["You rest by the cold ashes.", ...fx], true); } });
     opts.push({ id: "leave", label: "🚪 Leave", run: () => showResult(["You move on."], true) });
   }
@@ -356,7 +423,7 @@ async function openLore(d: Dungeon, n: DNode, lvl: number) {
   openEvent({
     title: t.title, desc: t.desc, icon: "📜", freeform: true,
     options: [
-      { id: "study", label: "🧠 Study carefully", sub: "INT — learn secrets", run: () => runPreset("Study the lore", "riddle", "INT", "low", "", "", [{ k: "knowledge" }, { k: "clue", text: `Lore of ${d.name}: the ${D.factionMap[d.faction]?.name} are not alone here.` }]) },
+      { id: "study", label: "🧠 Study carefully", sub: previewOdds(S, { intent: "riddle", suggested_skill: "INT", risk_level: "low" }, evCtx).text + " · secrets", run: () => runPreset("Study the lore", "riddle", "INT", "low", "", "", [{ k: "knowledge" }, { k: "clue", text: `Lore of ${d.name}: the ${D.factionMap[d.faction]?.name} are not alone here.` }]) },
       { id: "copy", label: "✍ Copy what you can", sub: "No check — a small clue", run: async () => { const fx = await applyFx([{ k: "clue", text: `You sketch the markings found in ${d.name}.` }, { k: "xp", n: 2 }], evCtx!); showResult(["You copy the inscriptions hurriedly.", ...fx], true); } },
       { id: "leave", label: "🚪 Leave", run: () => showResult(["You leave the chamber."], true) },
     ],
@@ -375,9 +442,9 @@ async function openPrisoner(d: Dungeon, n: DNode, lvl: number) {
   openEvent({
     title: "Caged Prisoner", desc: `${npc.name}, a ${npc.race} ${npc.occupation.toLowerCase()}, rattles the cage: "Please. They'll be back."`, icon: "⛓", freeform: true, npc: npc.id,
     options: [
-      { id: "pick", label: "🔓 Pick the lock", sub: "AGI", run: () => free("Pick the cage lock", "lockpick", "AGI", "medium") },
-      { id: "force", label: "🔨 Break the bars", sub: "STR", run: () => free("Break the bars", "force", "STR", "medium") },
-      { id: "search", label: "🔍 Find the key", sub: "INT", run: () => free("Search for the key", "search", "INT", "low") },
+      { id: "pick", label: "🔓 Pick the lock", sub: previewOdds(S, { intent: "lockpick", suggested_skill: "AGI", risk_level: "medium" }, evCtx).text, run: () => free("Pick the cage lock", "lockpick", "AGI", "medium") },
+      { id: "force", label: "🔨 Break the bars", sub: previewOdds(S, { intent: "force", suggested_skill: "STR", risk_level: "medium" }, evCtx).text, run: () => free("Break the bars", "force", "STR", "medium") },
+      { id: "search", label: "🔍 Find the key", sub: previewOdds(S, { intent: "search", suggested_skill: "INT", risk_level: "low" }, evCtx).text, run: () => free("Search for the key", "search", "INT", "low") },
       { id: "leave", label: "🚪 Leave them", run: async () => { await applyFx([{ k: "npc", id: npc.id, rel: { trust: -20, hostility: 15 }, mem: "was abandoned in a cage by the player" }, { k: "tag", tag: "cruelty" }], evCtx!); S.decisions.push(`Abandoned ${npc.name} in ${d.name}.`); showResult([`You walk away. ${npc.name} watches you go.`], false); } },
     ],
   });
@@ -419,6 +486,13 @@ function openCamp(d: Dungeon, n: DNode) {
 }
 
 // ---------- freeform from event modal ----------
+/** Live reading of what the player is typing, so nobody is surprised by how it was interpreted. */
+export function previewFreeform(text: string): string {
+  const clean = sanitizeInput(text);
+  if (!evCtx || clean.length < 3 || !ui.event) return "";
+  const o = previewOdds(getS(), interpretLocal(clean, evCtx), evCtx, clean);
+  return o.impossible ? `✖ ${o.impossible}` : `Reads as: ${o.intent === "other" ? "improvise" : o.intent} · ${o.text}`;
+}
 export async function freeformSubmit(text: string) {
   const S = getS();
   if (!ui.event || ui.event.stage !== "choose" || !evCtx || ui.busy) return;
@@ -432,10 +506,10 @@ export async function freeformSubmit(text: string) {
   const res = resolveFreeform(S, clean, prop, ctx);
   if (res.cls === "IMPOSSIBLE" || !res.roll) {
     pushLog(`✖ ${res.reason}`, "bad");
-    narrateAsync("impossible", `The attempt is impossible: ${res.reason}`, { actor: "the player" }, "failure", clean);
-    showResult([`IMPOSSIBLE: ${res.reason}`, "No dice were rolled."], false);
+    ui.event.hint = `${res.reason} Try something else; nothing was lost.`;
     ui.busy = false; notify(); return;
   }
+  if (res.proposal.intent === "attack") attackedNpc = true;
   await rollModal(res.roll);
   const lines = [`Interpreted: ${res.proposal.intent} (${res.proposal.suggested_skill}) — ${res.cls}`, `d20 [${res.roll.d20.join(",")}] ${res.roll.mod >= 0 ? "+" : ""}${res.roll.mod} = ${res.roll.total} vs DC ${res.dc}${res.mods.length ? " [" + res.mods.join(", ") + "]" : ""} → ${res.success ? "SUCCESS" : "FAILURE"}`];
   const fx = await applyFx(res.effects, ctx);
@@ -444,7 +518,7 @@ export async function freeformSubmit(text: string) {
   S.decisions.push(`Day ${today(S)}: ${clean.slice(0, 60)} (${res.success ? "worked" : "failed"})`);
   if (S.decisions.length > 20) S.decisions.shift();
   showResult(lines, res.success);
-  await narrateResult("freeform", `Player tried: ${res.proposal.intent}. Roll ${res.roll.total} vs DC ${res.dc}: ${res.success ? "SUCCESS" : "FAILURE"}. ${fx.join("; ")}`, { actor: "you" }, res.success ? "success" : "failure", clean);
+  await narrateResult("freeform", `Player tried: ${res.proposal.intent}. Roll ${res.roll.total} vs DC ${res.dc}: ${res.success ? "SUCCESS" : "FAILURE"}. ${fx.join("; ")}`, { actor: ctx.npcId ? S.npcs[ctx.npcId]?.name ?? "" : "" }, res.success ? "success" : "failure", clean);
   ui.busy = false; notify();
 }
 export { handleNews, hpChange };

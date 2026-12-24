@@ -7,7 +7,7 @@ export const SAVE_VERSION = 1;
 const KEY = "infinite_rpg_save";
 const SKEY = "infinite_rpg_settings";
 
-export const defaultSettings = (): Settings => ({ crt: true, textScale: 1, typing: true, sound: true, music: true, ai: true, shake: true, border: "classic" });
+export const defaultSettings = (): Settings => ({ crt: false, textScale: 1, typing: true, sound: true, music: true, ai: true, shake: true, border: "classic", speed: 1, math: false });
 export function loadSettings(): Settings {
   try { const r = localStorage.getItem(SKEY); if (r) return { ...defaultSettings(), ...JSON.parse(r) }; } catch { /* ignore */ }
   return defaultSettings();

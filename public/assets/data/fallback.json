@@ -1,53 +1,281 @@
 {
   "narration": {
-    "success": ["Your gambit lands cleanly; {actor} looks genuinely impressed.", "Everything falls into place. The moment is yours.", "It works better than you dared hope.", "A confident move, and the world bends your way."],
-    "failure": ["It goes wrong. {actor} narrows their eyes.", "The attempt falters, and the moment slips from your grasp.", "Not your finest hour. The consequences begin to gather.", "A stumble. Somewhere, someone takes note."],
-    "crit_success": ["A flawless stroke: even fate seems to applaud.", "It couldn't have gone better if it had been scripted."],
-    "crit_failure": ["Disaster. If there was a wrong way to do it, you found it spectacularly.", "Everything that could go wrong, does."],
-    "combat_start": ["Steel rings and shadows lunge from the dark.", "The air tightens; a fight is unavoidable.", "Weapons are drawn. No one is leaving without a scar."],
-    "victory": ["The last foe falls. Silence returns, ragged breaths and the smell of iron.", "Victory. The echoes of battle fade into the trees."],
-    "defeat": ["Darkness rushes in at the edges of your vision.", "You fall, and the world goes quiet."],
+    "success": [
+      "Everything falls into place. The moment is yours.",
+      "It works better than you dared hope.",
+      "You let out a breath you didn't know you were holding.",
+      "For once, the plan survives contact with the world.",
+      "Quick hands, quicker nerves. Done.",
+      "Luck leans your way, and you don't waste it.",
+      "It isn't pretty, but it's done.",
+      "A small victory. The dark feels a little less deep."
+    ],
+    "failure": [
+      "The attempt falters, and the moment slips from your grasp.",
+      "Not your finest hour.",
+      "A stumble. Somewhere, something takes note.",
+      "You knew it was going wrong half a second before it did.",
+      "The silence afterward is worse than the noise.",
+      "The dungeon keeps what it has, for now."
+    ],
+    "crit_success": [
+      "A flawless stroke: even fate seems to applaud.",
+      "It couldn't have gone better if it had been scripted.",
+      "You will be telling this story for years, and it won't need improving.",
+      "Perfect. Unreasonably, unrepeatably perfect."
+    ],
+    "crit_failure": [
+      "Disaster. If there was a wrong way to do it, you found it spectacularly.",
+      "Everything that could go wrong, does.",
+      "There is a long pause in which everyone present reconsiders you.",
+      "Worse than failing: you failed memorably."
+    ],
+    "combat_start": [
+      "Steel rings and shadows lunge from the dark.",
+      "The air tightens; a fight is unavoidable.",
+      "Weapons are drawn. No one is leaving without a scar.",
+      "Hands find hilts. Nobody speaks.",
+      "Then everything happens at once.",
+      "They were waiting for you."
+    ],
+    "victory": [
+      "The last foe falls. Silence returns, with the smell of iron.",
+      "You are the one still standing. That will do.",
+      "You check yourself for wounds and find fewer than you feared.",
+      "It's over. Your hands take a while to believe it."
+    ],
+    "defeat": [
+      "Darkness rushes in at the edges of your vision.",
+      "You fall, and the world goes quiet."
+    ],
     "room": {
-      "combat": ["Movement flickers in the gloom ahead.", "You hear whispering and the scrape of steel."],
-      "elite": ["A heavy silence. Whatever waits here is bigger than the rest."],
-      "event": ["Something strange waits in the next chamber."],
-      "treasure": ["A faint glitter catches your eye."],
-      "trap": ["The floor looks wrong. Too clean."],
-      "puzzle": ["The air hums with old, patient magic."],
-      "lore": ["Dust and old words fill this quiet room."],
-      "rest": ["A sheltered corner, warm enough for a fire."],
-      "merchant": ["A lantern swings; a trader hums to himself."],
-      "smith": ["The ring of a hammer on an anvil, impossibly cheerful."],
-      "prisoner": ["A shape moves behind iron bars."],
-      "secret": ["Behind the false wall, a hidden chamber."],
-      "boss": ["The heart of the place. Something old turns to look at you."],
-      "social": ["A figure watches you from the shadows, waiting."],
-      "entrance": ["The entrance yawns before you."]
+      "combat": [
+        "Movement flickers in the gloom ahead.",
+        "You hear whispering and the scrape of steel.",
+        "You're not alone in here.",
+        "Fresh tracks, and they lead both ways."
+      ],
+      "elite": [
+        "A heavy silence. Whatever waits here is bigger than the rest.",
+        "Trophies hang from the walls. Some are recent."
+      ],
+      "event": [
+        "Something strange waits in the next chamber.",
+        "This room doesn't belong here, and seems to know it.",
+        "You hear a voice, or a draught pretending to be one."
+      ],
+      "treasure": [
+        "A faint glitter catches your eye.",
+        "Someone went to great trouble to hide this.",
+        "Iron bands, a heavy lock and no dust on the lid."
+      ],
+      "trap": [
+        "The floor looks wrong. Too clean.",
+        "Old stains fan out from holes in the wall.",
+        "A rat runs halfway across the floor, then wisely turns back."
+      ],
+      "puzzle": [
+        "The air hums with old, patient magic.",
+        "Whoever built this wanted to be understood, eventually."
+      ],
+      "lore": [
+        "Dust and old words fill this quiet room.",
+        "Someone needed this to be remembered."
+      ],
+      "rest": [
+        "A sheltered corner, warm enough for a fire.",
+        "No tracks, no draught, dry wood. Almost suspicious."
+      ],
+      "merchant": [
+        "A lantern swings; a trader hums to himself."
+      ],
+      "smith": [
+        "The ring of a hammer on an anvil, impossibly cheerful."
+      ],
+      "prisoner": [
+        "A shape moves behind iron bars.",
+        "A chain rattles, then stops, listening."
+      ],
+      "secret": [
+        "Behind the false wall, a hidden chamber."
+      ],
+      "boss": [
+        "The heart of the place. Something old turns to look at you.",
+        "Every corridor has been leading here."
+      ],
+      "social": [
+        "A figure watches you from the shadows, waiting.",
+        "Someone is here, and hasn't decided about you yet."
+      ],
+      "entrance": [
+        "The entrance yawns before you."
+      ]
     },
-    "travel": ["The road is long, but the world is wide and full of surprises.", "Days pass beneath shifting skies."],
-    "rest": ["The fire crackles. For a while, the world is small and warm.", "You sleep, and the dreams are only mildly cursed."],
-    "hallucination": ["The trees melt into rippling rainbows and the enemy's face keeps changing.", "The ground sings. Everything is slightly too bright."],
-    "ability": ["{actor} unleashes {action} in a burst of colour.", "{actor} channels {action} with practised ease."],
-    "kill": ["{target} collapses and does not rise.", "{target} crumples, their story ended."]
+    "travel": [
+      "The road is long, but the world is wide and full of surprises.",
+      "Days pass beneath shifting skies.",
+      "You share a fire with strangers and leave before their names stick.",
+      "Milestones, mud, and a sky too big to argue with."
+    ],
+    "rest": [
+      "The fire crackles. For a while, the world is small and warm.",
+      "You sleep, and the dreams are only mildly cursed."
+    ],
+    "hallucination": [
+      "The trees melt into rippling rainbows and the enemy's face keeps changing.",
+      "The ground sings. Everything is slightly too bright."
+    ],
+    "ability": [
+      "{actor} unleashes {action} in a burst of colour.",
+      "{actor} channels {action} with practised ease."
+    ],
+    "kill": [
+      "{target} collapses and does not rise.",
+      "{target} crumples, their story ended."
+    ],
+    "success_npc": [
+      "{actor} studies you for a long moment, then nods.",
+      "Something in {actor}'s shoulders loosens.",
+      "{actor} looks at you as if for the first time.",
+      "\"Well,\" says {actor}. \"I'll remember that.\"",
+      "{actor} glances over one shoulder, then leans in close."
+    ],
+    "failure_npc": [
+      "{actor}'s eyes narrow.",
+      "{actor} takes one slow step back.",
+      "\"No,\" says {actor}, and that is that.",
+      "{actor} has heard better, and from worse.",
+      "Whatever warmth {actor} had is gone."
+    ],
+    "combat_start@forest": [
+      "Birds explode from the canopy. Something is coming.",
+      "Leaves crunch behind you, too heavy to be a deer."
+    ],
+    "combat_start@cave": [
+      "Dripping water. Dripping water. A footstep.",
+      "Your torch finds eyes, and the eyes don't look away."
+    ],
+    "combat_start@crypt": [
+      "Stone grinds on stone. Something has decided not to rest.",
+      "The dust on the floor has fresh footprints."
+    ],
+    "combat_start@frost": [
+      "Breath steams in the air ahead of you. It isn't yours.",
+      "Ice cracks underfoot, and something answers."
+    ],
+    "combat_start@ember": [
+      "Heat shimmers, and the shimmer has teeth.",
+      "Ash swirls up into a shape, then several."
+    ],
+    "victory@forest": [
+      "The echoes fade into the trees."
+    ],
+    "victory@cave": [
+      "The echoes run off down the tunnels and don't come back."
+    ],
+    "victory@crypt": [
+      "The dead lie down again, and this time they stay."
+    ],
+    "victory@frost": [
+      "Snow is already covering what's left."
+    ],
+    "victory@ember": [
+      "The embers settle. The heat doesn't."
+    ]
   },
   "enemy_flavor": {
-    "beast": ["Slobbering and starving.", "Matted fur and amber eyes."],
-    "goblin": ["Cackling and covered in stolen jewelry.", "A rusty blade and a rustier temper."],
-    "bandit": ["A snarl behind a scarf.", "Scarred knuckles and a hungry grin."],
-    "undead": ["Dust and cold fire in empty sockets.", "It remembers being alive, and resents you."],
-    "spider": ["Legs ticking on stone.", "Fangs dripping green."],
-    "cult": ["Murmuring prayers to something deeper.", "Eyes that never blink."],
-    "elemental": ["A restless shape of living energy.", "It crackles with impatience."],
-    "ooze": ["It quivers hungrily.", "Slowly dissolving the floor."],
-    "construct": ["Gears and grit and zero mercy.", "It does not tire."],
-    "rift": ["A rip in reality wearing a shape.", "Its outline refuses to stay still."],
-    "default": ["A dangerous foe blocks your path."]
+    "beast": [
+      "Slobbering and starving.",
+      "Matted fur and amber eyes.",
+      "Ribs show under the hide. It has nothing to lose."
+    ],
+    "goblin": [
+      "Cackling and covered in stolen jewelry.",
+      "A rusty blade and a rustier temper.",
+      "Counting your fingers, apparently for later.",
+      "Wearing somebody's spoon as a medal."
+    ],
+    "bandit": [
+      "A snarl behind a scarf.",
+      "Scarred knuckles and a hungry grin.",
+      "Already spending your gold in their head."
+    ],
+    "undead": [
+      "Dust and cold fire in empty sockets.",
+      "It remembers being alive, and resents you.",
+      "Still wearing its burial ring."
+    ],
+    "spider": [
+      "Legs ticking on stone.",
+      "Fangs dripping green.",
+      "Too many eyes, all of them patient."
+    ],
+    "cult": [
+      "Murmuring prayers to something deeper.",
+      "Eyes that never blink.",
+      "Smiling as if you had arrived on schedule."
+    ],
+    "elemental": [
+      "A restless shape of living energy.",
+      "It crackles with impatience."
+    ],
+    "ooze": [
+      "It quivers hungrily.",
+      "Slowly dissolving the floor.",
+      "There's a boot in it."
+    ],
+    "construct": [
+      "Gears and grit and zero mercy.",
+      "It does not tire."
+    ],
+    "rift": [
+      "A rip in reality wearing a shape.",
+      "Its outline refuses to stay still."
+    ],
+    "default": [
+      "A dangerous foe blocks your path."
+    ]
   },
-  "themes": ["fire", "ice", "poison", "shadow", "holy", "storm", "blood", "neutral"],
-  "rumors": ["Folk say the old road is haunted after dark.", "A trader swears he saw a goblin wearing a crown of spoons.", "Someone is paying handsomely for bandit ears.", "The Guild is hiding something about the missing caravans.", "A star fell in the south. Folk there aren't sleeping well."],
+  "themes": [
+    "fire",
+    "ice",
+    "poison",
+    "shadow",
+    "holy",
+    "storm",
+    "blood",
+    "neutral"
+  ],
+  "rumors": [
+    "Folk say the old road is haunted after dark.",
+    "A trader swears he saw a goblin wearing a crown of spoons.",
+    "Someone is paying handsomely for bandit ears.",
+    "The Guild is hiding something about the missing caravans.",
+    "A star fell in the south. Folk there aren't sleeping well.",
+    "They say the fire in the old shrine lights itself when someone lies nearby.",
+    "A guard found his own name carved inside the crypt. Fresh.",
+    "Never buy a map from a man with one boot.",
+    "The wolves have been going around the hollow, not through it.",
+    "Somebody's been leaving flowers at the dungeon gate. Every seventh day."
+  ],
   "encounters": [
-    { "name": "Moss-Backed Wolf", "desc": "A wolf with moss-slick fur pads from the undergrowth.", "visual_theme": "poison", "is_hostile": true },
-    { "name": "Crystal Spider", "desc": "A jagged spider that chimes as it moves.", "visual_theme": "ice", "is_hostile": true },
-    { "name": "Ember Hound", "desc": "Smoke curls from its snarling jaws.", "visual_theme": "fire", "is_hostile": true }
+    {
+      "name": "Moss-Backed Wolf",
+      "desc": "A wolf with moss-slick fur pads from the undergrowth.",
+      "visual_theme": "poison",
+      "is_hostile": true
+    },
+    {
+      "name": "Crystal Spider",
+      "desc": "A jagged spider that chimes as it moves.",
+      "visual_theme": "ice",
+      "is_hostile": true
+    },
+    {
+      "name": "Ember Hound",
+      "desc": "Smoke curls from its snarling jaws.",
+      "visual_theme": "fire",
+      "is_hostile": true
+    }
   ]
 }

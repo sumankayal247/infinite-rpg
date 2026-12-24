@@ -111,7 +111,7 @@ export function turnIn(S: GameState, id: string, choice: "honor" | "ransom" = "h
   const q = S.quests.find((x) => x.id === id);
   const msgs: string[] = [];
   if (!q || q.outcome !== "ready") return { msgs: ["Not ready."], xp: 0 };
-  if (q.obj.type === "gather") removeById(S, q.obj.item!, q.obj.count);
+  if (q.obj.type === "gather" && !removeById(S, q.obj.item!, q.obj.count)) { gatherCheck(S); return { msgs: ["You no longer have the materials."], xp: 0 }; }
   let gold = q.reward.gold;
   if (q.tid === "rescue" && choice === "ransom") { gold = Math.round(gold * 1.7); bump(S, { axis: "heroic", n: -6, faction: "wardens", factionN: -4 }); msgs.push("You took the ransom and left the prisoner to their fate."); }
   else { bump(S, { axis: "heroic", n: 4 + Math.round(q.reward.rep / 3), region: q.region, regionN: q.reward.rep, faction: q.faction === "bandits" || q.faction === "goblins" ? "wardens" : q.faction, factionN: q.reward.rep }); }
@@ -132,6 +132,7 @@ export function turnIn(S: GameState, id: string, choice: "honor" | "ransom" = "h
   if (r.chance(0.2)) scheduleEvent(S, "trade_boom", q.region, r.int(3, 8));
   const resolved = S.quests.filter((x) => !isActive(x) && x.state !== "OFFERED");
   if (resolved.length > 30) { const drop = resolved.slice(0, resolved.length - 30).map((x) => x.id); S.quests = S.quests.filter((x) => !drop.includes(x.id)); }
+  gatherCheck(S);
   return { msgs, xp: q.reward.xp };
 }
 /** Expiry: failure has consequences; fail-forward rather than 'nothing happens'. */

@@ -88,18 +88,14 @@ export interface Derived {
   resist: string[]; vuln: string[]; tags: string[]; regen: number; thorns: number; lifesteal: number; save: number; critRange: number;
   onhit: { dice: string; dtype: string }[]; bleedOnHit: boolean; burnOnHit: boolean; check: number; castMod: number; castAttr: Attr;
 }
-export function attrMods(a: Attrs, wounds: string[] = []): Attrs {
+export function attrMods(a: Attrs): Attrs {
   const m: any = {};
   for (const k of Object.keys(a)) m[k] = mod((a as any)[k]);
-  for (const w of wounds) {
-    const wd = D.rules.wounds.find((x: any) => x.id === w);
-    if (wd?.cha) m.CHA += Math.round(wd.cha / 2);
-  }
   return m;
 }
 export function deriveStats(ch: Character): Derived {
   const cls = D.classMap[ch.classId];
-  const mods = attrMods(ch.attrs, ch.wounds);
+  const mods = attrMods(ch.attrs);
   const p = prof(ch.level);
   const w = equipped(ch, "weapon");
   const a = equipped(ch, "armor");
@@ -115,7 +111,8 @@ export function deriveStats(ch: Character): Derived {
   const resist: string[] = [];
   const onhit: { dice: string; dtype: string }[] = [];
   let bleedOnHit = false, burnOnHit = false;
-  const fx: string[] = [...(wd?.special_effects ?? []), ...(itemDef(a)?.special_effects ?? []), ...(itemDef(t)?.special_effects ?? [])];
+  const fx: string[] = [...(wd?.special_effects ?? []), ...(itemDef(a)?.special_effects ?? []), ...(itemDef(t)?.special_effects ?? []),
+    ...[w, a, t].flatMap((i) => (i?.affix ? D.rules.affixes[i.affix]?.effects ?? [] : []))];
   for (const e of fx) {
     const [k, v] = [e.replace(/_\d+$/, ""), +(e.match(/_(\d+)$/)?.[1] ?? 0)];
     if (e === "fire_damage") onhit.push({ dice: "1d4", dtype: "fire" });

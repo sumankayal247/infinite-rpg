@@ -22,8 +22,13 @@ export function composeEncounter(S: GameState, d: Dungeon, kind: "combat" | "eli
   if (kind === "boss") {
     specs.push({ id: d.boss, level: level + 1 });
     const cheap = pool.filter((e) => e.cost <= 3);
-    const n = 1 + (level >= 6 ? 1 : 0);
+    const n = (comp || level >= 3 ? 1 : 0) + (level >= 6 ? 1 : 0); // no bodyguard for a lone early hero
     for (let i = 0; i < n && cheap.length; i++) specs.push({ id: r.pick(cheap).id, level });
+  } else if (S.stats.combats < 2 && S.player.level < 3) {
+    // Opening fights teach the basics: one weak foe, then two.
+    const easy = pool.filter((e) => e.lvl <= 1 && e.cost <= 2).sort((a, b) => a.hp * threat(a) - b.hp * threat(b)).slice(0, 3);
+    for (let i = 0; i <= Math.min(1, S.stats.combats) && easy.length; i++) specs.push({ id: r.pick(easy).id, level: 1 });
+    if (!easy.length) specs.push({ id: pool[0].id, level });
   } else {
     let budget = 2 + Math.floor(level * 0.75) + comp * 2 + (kind === "elite" ? 3 : 0) + (alert ? 1 : 0);
     budget = Math.min(budget, 14);
@@ -43,6 +48,7 @@ export function composeEncounter(S: GameState, d: Dungeon, kind: "combat" | "eli
   for (const s of specs) noteSignature(S, signature({ e: s.id, b: d.biome }));
   return { specs, novelty: nov };
 }
+const threat = (e: any) => e.atk + (e.abilities?.length ?? 0);
 const RARITY: Record<string, number> = { common: 5, uncommon: 3, rare: 1.2, epic: 0.3 };
 export function randomGear(tier: number, r: Rng): string | null {
   const items = Object.values<any>(D.items).filter((i) => i.slot && !i.unique && i.tier <= tier && i.tier >= Math.max(1, tier - 1));

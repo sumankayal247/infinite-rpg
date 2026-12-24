@@ -20,8 +20,10 @@ export function companionChar(p: Companion): Character {
 }
 export function companionMaxHp(p: Companion) { return deriveStats(companionChar(p)).maxHp; }
 export function availableCompanions(S: GameState) {
-  return D.npcT.companions.filter((c: any) => !S.party.some((p) => p.id === c.id));
+  return D.npcT.companions.filter((c: any) => !S.party.some((p) => p.id === c.id) && !(S.flags.fallen ?? []).includes(c.id));
 }
+/** Hiring fee for a new companion. Returning friends come back for free. */
+export const hireCost = (S: GameState) => 15 + 10 * S.player.level + 25 * (S.player.level - 1) * S.party.filter((p) => p.status === "active").length;
 export function recruit(S: GameState, id: string): { ok: boolean; msg: string } {
   const t = D.npcT.companions.find((c: any) => c.id === id);
   if (!t) return { ok: false, msg: "Unknown companion." };
@@ -30,6 +32,10 @@ export function recruit(S: GameState, id: string): { ok: boolean; msg: string } 
   if (ex && ex.status === "rival") return { ok: false, msg: `${ex.name} has become your rival and refuses.` };
   if (ex && ex.trust < 25) return { ok: false, msg: `${ex.name} does not trust you enough to return.` };
   if (ex) { ex.status = "active"; ex.concern = "Back with the party."; return { ok: true, msg: `${ex.name} rejoins the party.` }; }
+  if ((S.flags.fallen ?? []).includes(id)) return { ok: false, msg: `${t.name} is dead.` };
+  const cost = hireCost(S);
+  if (S.player.gold < cost) return { ok: false, msg: `${t.name} asks ${cost}g up front.` };
+  S.player.gold -= cost;
   const level = Math.max(1, S.player.level - 1);
   const p: Companion = {
     id, name: t.name, classId: t.class, race: t.race, level, hp: 1, trust: 45, loyalty: 50, morale: 60, traits: t.traits, goal: t.goal, likes: t.likes, dislikes: t.dislikes,

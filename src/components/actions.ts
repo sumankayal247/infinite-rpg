@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { D } from "@/game/data";
 import { getS, ui } from "@/game/state";
-import { abilityStatus, unit, opponents } from "@/game/combat";
+import { abilityStatus, unit, opponents, attackPreview } from "@/game/combat";
 import { act } from "@/game/controller";
 
 export interface Act { key: string; label: string; sub?: string; icon: string; enabled: boolean; why?: string; run: () => void; group: "main" | "more" }
@@ -15,14 +15,15 @@ export function combatActions(): Act[] {
   const hero = unit(cs, "hero");
   const turn = cs.cur === "hero" && !hero.downed && !hero.dead && !ui.busy && !cs.over;
   const foes = opponents(cs, hero).length > 0;
+  const pv = attackPreview(cs, hero, c.target);
   const out: Act[] = [];
   let n = 1;
   const add = (a: Omit<Act, "key">, key?: string) => out.push({ ...a, key: key ?? String(n++) });
-  add({ group: "main", icon: "⚔", label: "Attack", sub: hero.wpn.range > 1 ? "ranged" : "melee", enabled: turn && hero.actions > 0 && foes, run: () => act({ type: "attack" }) });
+  add({ group: "main", icon: "⚔", label: "Attack", sub: pv ? `${pv.hit}% · ${pv.dmg}` : hero.wpn.range > 1 ? "ranged" : "melee", enabled: turn && hero.actions > 0 && foes, run: () => act({ type: "attack" }) });
   for (const id of hero.abilities) {
     const ab = D.abilities[id];
     const st = abilityStatus(cs, hero, id);
-    add({ group: "main", icon: ab.action === "bonus" ? "◆" : "✨", label: ab.name, sub: `${ab.cost || "free"}${ab.cost ? RES_ICON[hero.resType] ?? "" : ""}${ab.action === "bonus" ? " · bonus" : ""}`, enabled: turn && st.ok, why: st.why || ab.desc, run: () => act({ type: "ability", ability: id }) });
+    add({ group: "main", icon: ab.action === "bonus" ? "◆" : "✨", label: ab.name, sub: `${ab.cost || "free"}${ab.cost ? RES_ICON[hero.resType] ?? "" : ""}${ab.action === "bonus" ? " · bonus" : ""}`, enabled: turn && st.ok, why: st.why ? `${st.why}. ${ab.desc}` : ab.desc, run: () => act({ type: "ability", ability: id }) });
   }
   add({ group: "main", icon: "🛡", label: "Defend", sub: "+AC", enabled: turn && hero.actions > 0, run: () => act({ type: "defend" }) });
   const potions = S.player.inventory.filter((i) => D.items[i.id]?.type === "potion");

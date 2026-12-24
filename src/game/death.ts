@@ -24,8 +24,11 @@ export function healWounds(S: GameState, all = false): number {
 export const woundCost = (S: GameState) => Math.round(D.rules.price.heal_wound * (1 + S.player.level * 0.2));
 export function resurrectCost(S: GameState) {
   const base = Math.round(D.rules.price.resurrect_base * (1 + S.player.level * 0.5) * (1 + S.stats.deaths * 0.5));
+  const first = S.stats.deaths === 0;
   const feather = countItem(S, "phoenix_feather") > 0;
-  return { gold: feather ? Math.round(base * 0.35) : base, feather };
+  const full = feather ? Math.round(base * 0.35) : base;
+  // The first death is always survivable: the shrine takes what you carry, up to the price.
+  return { gold: first ? Math.min(full, S.player.gold) : full, feather, first };
 }
 export function canResurrect(S: GameState): boolean {
   return S.mode === "normal" && S.player.gold >= resurrectCost(S).gold;
@@ -58,6 +61,7 @@ export function makeHeir(S: GameState): void {
   S.player = heir;
   const d = deriveStats(heir);
   heir.hp = d.maxHp; heir.res = d.maxRes;
+  Object.assign(S.stats, { kills: 0, crits: 0, socialWins: 0, steals: 0, combats: 0, cleared: 0, bossKills: 0, revives: 0 }); // already banked by endRun
   S.stats.deaths++;
   record(S, "heir_inherits", { tags: ["death", "legacy"], direct: [`${old.name} fell; ${heir.name} inherits the legend`] });
 }

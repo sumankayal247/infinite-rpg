@@ -5,10 +5,12 @@ import { D } from "@/game/data";
 import { getS, hasS, ui, notify } from "@/game/state";
 import * as C from "@/game/controller";
 import * as T from "@/game/town";
-import { eventOption, eventContinue, freeformSubmit } from "@/game/rooms";
+import { eventOption, eventContinue, freeformSubmit, previewFreeform } from "@/game/rooms";
+import { shopTheftDc, checkBonus } from "@/game/skills";
+import { DungeonMap } from "./DungeonMap";
 import { priceOf, itemName, repairCost, upgradeCost, shopStock } from "@/game/economy";
 import { featOptions } from "@/game/progression";
-import { availableCompanions } from "@/game/party";
+import { availableCompanions, hireCost } from "@/game/party";
 import { hasSave, savePreview } from "@/game/save";
 import { getMeta, saveMeta } from "@/game/telemetry";
 import { surfaceThread, pressureLabel, activeThreads } from "@/game/director";
@@ -27,11 +29,11 @@ const Btn = ({ onClick, children, cls = "", disabled, title }: { onClick: () => 
 function Modal({ title, children, onClose, wide }: { title?: string; children: ReactNode; onClose?: () => void; wide?: boolean }) {
   return (
     <div className="overlay" style={{ zIndex: 20 }}>
-      {/* <div className="scrim" /> */}
+      <div className="scrim" />
       <div className={`modal ${wide ? "wide" : ""}`} role="dialog" aria-label={title}>
         {title && <h2>{title}</h2>}
         {children}
-        {onClose && <div style={{ marginTop: 10, textAlign: "right" }}><Btn cls="alt" onClick={onClose}>Close (Esc)</Btn></div>}
+        {onClose && <div style={{ marginTop: 10, textAlign: "right" }}><Btn cls="alt" onClick={onClose}>Close</Btn></div>}
       </div>
     </div>
   );
@@ -56,7 +58,7 @@ export function Overlays() {
       {ui.screen === "menu" && <Menu />}
       {ui.screen === "select" && <Select />}
       {ui.screen === "town" && !m && hasS() && <Town />}
-      {ui.screen === "dungeon" && !m && hasS() && <DungeonBar />}
+      {ui.screen === "dungeon" && !m && hasS() && <DungeonMap />}
       {ui.screen === "gameover" && <GameOver />}
       {m === "newgame" && <NewGameWarn />}
       {m === "pause" && <Pause />}
@@ -82,15 +84,16 @@ function Menu() {
   return (
     <div className="overlay" style={{ flexDirection: "column", gap: 10, background: "linear-gradient(#0006, #000b)", padding: 8, overflow: "auto" }}>
       <div className="title">INFINITE<br />RPG</div>
-      <div className="dim" style={{ textAlign: "center" }}>The AI tells the story. The dice decide the fate.</div>
+      <div className="dim" style={{ textAlign: "center" }}>Every choice is remembered. The dice decide the rest.</div>
       <div className="grid" style={{ width: "min(92%, 360px)" }}>
         {prev && <Btn onClick={C.continueGame}>▶ Continue<small>{prev.name} · Lv {prev.level} {prev.cls} · Day {prev.day}</small></Btn>}
         <Btn cls={prev ? "alt" : ""} onClick={() => { C.userGesture(); if (hasSave()) ui.modal = "newgame"; else ui.screen = "select"; notify(); }}>✦ New Game</Btn>
-        <Btn cls="alt" onClick={() => { ui.modal = "legacy"; notify(); }}>🏆 Legacy · {meta.shards} shards</Btn>
-        <Btn cls="alt" onClick={() => { ui.modal = "settings"; notify(); }}>⚙ Settings</Btn>
-        <Btn cls={ai === "ready" ? "good" : "alt"} onClick={() => C.connectGM()} disabled={ai === "ready" || ai === "off"}>{ai === "ready" ? "🧠 AI Game Master: connected" : ai === "off" ? "🧠 AI GM disabled" : ai === "offline" ? "🧠 AI GM offline (cached narration)" : "🧠 Connect AI Game Master (Puter)"}</Btn>
+        <Btn cls="quiet" onClick={() => { ui.modal = "legacy"; notify(); }}>🏆 Legacy · {meta.shards} shards</Btn>
+        <Btn cls="quiet" onClick={() => { ui.modal = "settings"; notify(); }}>⚙ Settings</Btn>
+        {ai === "ready" ? <div className="good center">🧠 AI narrator connected</div>
+          : ai === "disconnected" ? <Btn cls="quiet" onClick={() => C.connectGM()}>🧠 Connect AI narrator<small>Optional. Free Puter sign-in; adds improvised story text.</small></Btn>
+          : <div className="dim center">Classic narrator · everything works offline</div>}
       </div>
-      <div className="dim" style={{ fontSize: ".75em", textAlign: "center", maxWidth: 440 }}>Engine rolls all dice and math. Puter.js only narrates. ←/→ move · 1-9 actions · Space end turn · Esc pause · tap to target</div>
     </div>
   );
 }
@@ -143,25 +146,26 @@ function Pause() {
   return (
     <Modal title="⏸ Paused">
       <div className="grid">
-        <Btn onClick={C.pauseToggle}>▶ Resume</Btn>
-        <Btn cls="alt" onClick={() => { C.autosave(); C.pauseToggle(); }} disabled={ui.screen === "combat"}>💾 Save (safe points)</Btn>
+        <Btn onClick={() => { ui.confirm = ""; C.pauseToggle(); }}>▶ Resume</Btn>
         <Btn cls="alt" onClick={() => { ui.modal = "settings"; notify(); }}>⚙ Settings</Btn>
-        <Btn cls="danger" onClick={() => { ui.paused = false; C.restartRun(); }}>↻ Restart run (same class)</Btn>
-        <Btn cls="danger" onClick={() => { C.toMenu(); }}>⌂ Quit to menu</Btn>
+        {ui.confirm === "restart"
+          ? <Btn cls="danger" onClick={() => { ui.paused = false; ui.confirm = ""; C.restartRun(); }}>Yes, erase this hero and world</Btn>
+          : <Btn cls="quiet" onClick={() => { ui.confirm = "restart"; notify(); }}>↻ Restart run (same class)…</Btn>}
+        <Btn cls="quiet" onClick={() => { ui.confirm = ""; C.toMenu(); }}>⌂ Quit to menu<small>Saved, even mid-fight</small></Btn>
       </div>
     </Modal>
   );
 }
 function Settings() {
   const s = ui.settings;
-  const T2 = ({ k, label }: { k: keyof typeof s; label: string }) => <Btn cls={s[k] ? "good" : "alt"} onClick={() => C.updateSettings({ [k]: !s[k] } as any)}>{label}: {s[k] ? "ON" : "OFF"}</Btn>;
+  const toggle = (k: keyof typeof s, label: string) => <Btn cls={s[k] ? "good" : "quiet"} onClick={() => C.updateSettings({ [k]: !s[k] } as any)}>{label}: {s[k] ? "ON" : "OFF"}</Btn>;
   const meta = getMeta();
   return (
     <Modal title="⚙ Settings" onClose={() => { ui.modal = ui.paused ? "pause" : null; notify(); }}>
       <div className="grid g2">
-        <T2 k="crt" label="CRT scanlines" /><T2 k="typing" label="Slow typing" /><T2 k="sound" label="Sound FX" /><T2 k="music" label="Music" /><T2 k="shake" label="Screen shake" /><T2 k="ai" label="AI Game Master" />
-        <Btn cls={ui.fast ? "good" : "alt"} onClick={() => { ui.fast = !ui.fast; notify(); }}>Fast combat: {ui.fast ? "ON" : "OFF"}</Btn>
-        <Btn cls="alt" onClick={() => C.connectGM()} disabled={ui.ai === "ready"}>{ui.ai === "ready" ? "AI connected" : "Connect AI GM"}</Btn>
+        {toggle("sound", "Sound FX")}{toggle("music", "Music")}{toggle("typing", "Slow typing")}{toggle("shake", "Screen shake")}{toggle("math", "Dice maths in log")}{toggle("crt", "CRT scanlines")}{toggle("ai", "AI narrator")}
+        <Btn cls="quiet" onClick={() => C.updateSettings({ speed: (s.speed % 3) + 1 })}>Combat speed: {["normal", "fast", "instant"][s.speed - 1]}</Btn>
+        
       </div>
       <div style={{ margin: "10px 0" }}>UI text size: {Math.round(s.textScale * 100)}%<input type="range" min={0.9} max={1.5} step={0.05} value={s.textScale} onChange={(e) => C.updateSettings({ textScale: +e.target.value })} style={{ width: "100%", minHeight: 36 }} /></div>
       <div>UI border:</div>
@@ -183,13 +187,14 @@ function Legacy() {
 }
 function GameOver() {
   const g = ui.gameOver;
+  const next = D.classes.find((c: any) => !getMeta().unlockedClasses.includes(c.id));
   return (
     <div className="overlay" style={{ flexDirection: "column", gap: 10, background: "radial-gradient(#3a0a14cc, #000e)", padding: 8 }}>
       <div className="title" style={{ color: "#ff6b6b" }}>YOU DIED</div>
-      <div style={{ textAlign: "center" }}>{g?.reason}{g?.lines.map((l, i) => <div key={i} className="dim">{l}</div>)}</div>
+      <div style={{ textAlign: "center" }}><div className="gold">{g?.reason}</div>{g?.lines.map((l, i) => <div key={i} className="dim">{l}</div>)}{g && g.shards > 0 && <div className="good">+{g.shards} Legacy Shards · {getMeta().shards} total{next ? ` · ${next.name} unlocks at ${next.unlock_cost}` : ""}</div>}</div>
       <div className="grid" style={{ width: "min(92%, 360px)" }}>
-        <Btn onClick={C.restartRun}><span className="kbd">R</span> Restart instantly</Btn>
-        {g?.heir && <Btn cls="good" onClick={C.continueAsHeir}>Continue as your heir</Btn>}
+        {g?.heir && <Btn onClick={C.continueAsHeir}><span className="kbd">↵</span> Continue as your heir</Btn>}
+        <Btn cls={g?.heir ? "quiet" : ""} onClick={C.restartRun}>{!g?.heir && <span className="kbd">R</span>} {g?.heir ? "Abandon the bloodline and restart" : "Try again"}</Btn>
         <Btn cls="alt" onClick={C.toMenu}>Main menu</Btn>
       </div>
     </div>
@@ -206,48 +211,46 @@ function Town() {
   const th = surfaceThread(S);
   const wanted = wantedIn(S, S.loc.region);
   const readyQ = S.quests.filter((q: any) => q.outcome === "ready" && ["IN_PROGRESS", "BRANCHING"].includes(q.state)).length;
+  const rec = ds.filter((d) => !d.cleared).sort((a, b) => a.level - b.level)[0];
+  const hurt = S.player.hp < C.heroMaxHp() * 0.6;
+  const allies = S.party.filter((p: any) => p.status === "active").length;
+  const active = S.quests.some((q: any) => ["ACCEPTED", "IN_PROGRESS", "BRANCHING"].includes(q.state));
+  const next = readyQ ? "turn in your quest at the Tavern." : hurt ? "you're hurt. Rest at the Inn before heading out."
+    : S.stats.cleared > 0 ? "" : !allies && S.player.gold >= hireCost(S) ? `hire a companion at the Tavern (${hireCost(S)}g). Going in alone is risky.`
+    : !active ? "pick up a contract on the Tavern board. It pays for what you'd do anyway." : rec ? `head for ${rec.name}, marked ★.` : "";
   return (
-    <div className="overlay" style={{ alignItems: "flex-end", justifyContent: "center", padding: 4 }}>
-      <div className="modal" style={{ width: "min(100%, 760px)", maxHeight: "96%" }}>
-        <h2>{w.settlement.name} <span className="dim" style={{ fontSize: ".6em" }}>{reg.name} · {calendar(S.hours).label}</span></h2>
-        <Bars r={w} />
-        {w.settlement.problems.length > 0 && <div className="bad">Problems: {w.settlement.problems.join(", ")}</div>}
-        {activeEvents(S, S.loc.region).map((e: any) => <div key={e.event_id} className="bad">⚑ {e.name} {e.status === "triggered" ? "is underway" : `looms (day ${e.scheduled_day})`}</div>)}
-        {wanted > 0 && <div className="bad">⚠ Wanted level {wanted} here</div>}
-        {th && <div className="dim">Thread: {th.title} — {pressureLabel(th.pressure)}</div>}
-        <div className="grid g3" style={{ margin: "8px 0" }}>
-          {sv.includes("shop") && <Btn onClick={() => T.openShop("shop")}>🛒 Shop</Btn>}
-          {sv.includes("smith") && <Btn onClick={() => T.openShop("smith")}>🔨 Blacksmith</Btn>}
-          {sv.includes("tavern") && <Btn onClick={T.openTavern}>🍺 Tavern{readyQ ? ` (${readyQ}✔)` : ""}</Btn>}
-          {sv.includes("inn") && <Btn onClick={T.inn}>🛏 Inn<small>{Math.round(D.rules.price.rest_inn * (1 + S.player.level * 0.3) * w.priceMod)}g</small></Btn>}
-          {sv.includes("healer") && <Btn onClick={T.healer} disabled={!S.player.wounds.length}>✚ Healer</Btn>}
-          {sv.includes("shrine") && <Btn cls="alt" onClick={T.shrineRespec}>⛩ Shrine (respec)<small>{T.respecPrice()}g</small></Btn>}
-          <Btn cls="alt" onClick={() => { ui.modal = "worldmap"; notify(); }}>🗺 World map</Btn>
-          <Btn cls="alt" onClick={() => { C.autosave(); C.pauseToggle(); }}>⏸ Menu</Btn>
+    <div className="overlay town">
+      <div className="modal town-box">
+        <h2>{w.settlement.name} <span className="dim sub">{reg.name} · {calendar(S.hours).label}</span></h2>
+        {next && <div className="next"><b>Next:</b> {next}</div>}
+        {wanted > 0 && <div className="bad">⚠ Wanted level {wanted} here. Guards may act on it.</div>}
+        <h4 className="gold">Venture out</h4>
+        <div className="grid g2">{ds.map((d) => <Btn key={d.id} cls={d === rec ? "" : "quiet"} onClick={() => C.enterDungeon(d.id)}>{d.cleared ? "✔ " : d === rec ? "★ " : "⚔ "}{d.name}<small>Lv {d.level} · {D.factionMap[d.faction]?.name}{d.reoccupied ? " (re-occupied)" : ""}{d.pos !== d.nodes[0].id && !d.cleared ? " · in progress" : ""}{d.level > S.player.level + 1 ? " · dangerous" : ""}</small></Btn>)}</div>
+        <h4 className="gold">Around town</h4>
+        <div className="grid g3 town-svc">
+          {sv.includes("tavern") && <Btn cls={readyQ ? "good" : "quiet"} onClick={T.openTavern}><span className="kbd">T</span>🍺 Tavern<small>{readyQ ? `${readyQ} quest${readyQ > 1 ? "s" : ""} to turn in!` : "quests, companions"}</small></Btn>}
+          {sv.includes("inn") && <Btn cls="quiet" disabled={ui.busy} onClick={T.inn}><span className="kbd">I</span>🛏 {S.player.gold < T.innPrice() ? "Barn" : "Inn"}<small>{S.player.gold < T.innPrice() ? "free, partial rest" : `${T.innPrice()}g, full rest`}</small></Btn>}
+          {sv.includes("shop") && <Btn cls="quiet" onClick={() => T.openShop("shop")}><span className="kbd">B</span>🛒 Shop<small>gear, potions</small></Btn>}
+          {sv.includes("smith") && <Btn cls="quiet" onClick={() => T.openShop("smith")}><span className="kbd">K</span>🔨 Smith<small>repair, upgrade</small></Btn>}
+          {sv.includes("healer") && S.player.wounds.length > 0 && <Btn cls="quiet" onClick={T.healer}>✚ Healer<small>cure a wound</small></Btn>}
+          {sv.includes("shrine") && S.player.level > 1 && <Btn cls="quiet" onClick={T.shrineRespec}>⛩ Shrine<small>respec, {T.respecPrice()}g</small></Btn>}
+          <Btn cls="quiet" onClick={() => { ui.modal = "worldmap"; notify(); }}><span className="kbd">M</span>🗺 Travel<small>world map</small></Btn>
         </div>
-        <h4 className="gold" style={{ margin: "4px 0" }}>Venture out</h4>
-        <div className="grid g2">{ds.map((d) => <Btn key={d.id} cls={d.cleared ? "alt" : ""} onClick={() => C.enterDungeon(d.id)}>{d.cleared ? "✔ " : "⚔ "}{d.name}<small>Lv {d.level} · {D.factionMap[d.faction]?.name}{d.reoccupied ? " (re-occupied)" : ""}{d.pos !== d.nodes[0].id && !d.cleared ? " · in progress" : ""}</small></Btn>)}</div>
+        <details><summary>News and state of the region</summary>
+          <Bars r={w} />
+          {w.settlement.problems.length > 0 && <div className="bad">Problems: {w.settlement.problems.join(", ")}</div>}
+          {activeEvents(S, S.loc.region).map((e: any) => <div key={e.event_id} className="bad">⚑ {e.name} {e.status === "triggered" ? "is underway" : `looms (day ${e.scheduled_day})`}</div>)}
+          {th && <div className="dim">{th.title}: {pressureLabel(th.pressure)}</div>}
+        </details>
       </div>
-    </div>
-  );
-}
-function DungeonBar() {
-  const S: any = getS();
-  const d = S.dungeons[S.loc.dungeon];
-  return (
-    <div className="overlay" style={{ alignItems: "flex-end", justifyContent: "flex-end", padding: 6, gap: 6 }}>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
-        <Btn cls="alt sm" onClick={C.retreat} disabled={ui.busy}>🚪 Retreat</Btn>
-        <Btn cls="alt sm" onClick={() => { ui.drawer = !ui.drawer; notify(); }}>🎒 Pack</Btn>
-      </div>
-      {d?.knowledge.filter((k: any) => k.found).length > 0 && <div style={{ position: "absolute", left: 8, top: 40, maxWidth: 300, fontSize: ".75em", background: "#000a", padding: 4 }}>{d.knowledge.filter((k: any) => k.found).map((k: any) => <div key={k.text} className="good">💡 {k.text}</div>)}</div>}
     </div>
   );
 }
 function DiceModal() {
   const [tick, setTick] = useState(0);
-  const dice = ui.dice!;
+  const dice = ui.dice;
   useEffect(() => { const id = setInterval(() => setTick((t) => t + 1), 60); return () => clearInterval(id); }, []);
+  if (!dice) return null; // the roll can be cleared between a tick and the next store update
   const r = dice.roll;
   const shown = dice.done ? r.nat : ((tick * 7 + 3) % 20) + 1;
   return (
@@ -266,11 +269,12 @@ function DiceModal() {
 }
 function Freeform({ disabled, onSubmit }: { disabled?: boolean; onSubmit: (t: string) => void }) {
   const [t, setT] = useState("");
+  const read = ui.modal === "event" ? previewFreeform(t) : "";
   return (
-    <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-      <input className="in" value={t} maxLength={160} disabled={disabled} placeholder="…or describe your own action. The AI interprets, the engine decides." onChange={(e) => setT(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && t.trim()) { onSubmit(t); setT(""); } }} />
+    <div style={{ marginTop: 8 }}><div style={{ display: "flex", gap: 6 }}>
+      <input className="in" value={t} maxLength={160} disabled={disabled} aria-label="Describe your own action" placeholder="…or say what you do, in your own words" onChange={(e) => setT(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && t.trim()) { onSubmit(t); setT(""); } }} />
       <Btn cls="alt" disabled={disabled || t.trim().length < 3} onClick={() => { onSubmit(t); setT(""); }}>Do it</Btn>
-    </div>
+    </div><div className={`read ${read.startsWith("✖") ? "bad" : "dim"}`}>{read || "Using what they value or fear, a clue, or an item you carry makes it easier."}</div></div>
   );
 }
 export function FreeformBox({ onSubmit }: { onSubmit: (t: string) => void }) { return <Freeform onSubmit={onSubmit} />; }
@@ -280,14 +284,14 @@ function EventModal() {
   const npc = e.npc ? S.npcs[e.npc] : null;
   return (
     <div className="overlay" style={{ zIndex: 20, alignItems: "flex-end" }}>
-      {/* <div className="scrim" style={{ background: "rgba(5,2,12,.45)" }} /> */}
       <div className="modal" style={{ width: "min(100%, 800px)", maxHeight: "96%", marginBottom: 4 }}>
         <h2>{e.icon} {e.title}</h2>
         <div>{e.desc}</div>
-        {npc && <div className="dim">{npc.name} · attitude: {npc.rel.trust + npc.rel.affection > 20 ? "warm" : npc.rel.hostility > 20 ? "hostile" : "neutral"} · greed {npc.greed > 70 ? "high" : npc.greed > 40 ? "mid" : "low"}</div>}
+        {npc && <div className="dim">{npc.name} · attitude: {npc.rel.trust + npc.rel.affection > 20 ? "warm" : npc.rel.hostility > 20 ? "hostile" : "neutral"} · values {npc.values.join(", ")} · fears {npc.fears.join(", ")}</div>}
+        {e.hint && <div className="hint">{e.hint}</div>}
         {e.stage === "choose" ? (
           <>
-            <div className="grid g2" style={{ marginTop: 8 }}>{e.options.map((o, i) => <Btn key={o.id} disabled={o.disabled || ui.busy} onClick={() => eventOption(o.id)}><span className="kbd">{i + 1}</span>{o.label}{o.sub && <small>{o.sub}</small>}</Btn>)}</div>
+            <div className="grid g2" style={{ marginTop: 8 }}>{e.options.map((o, i) => <Btn key={o.id} cls="quiet" disabled={o.disabled || ui.busy} onClick={() => eventOption(o.id)}><span className="kbd">{i + 1}</span>{o.label}{o.sub && <small>{o.sub}</small>}</Btn>)}</div>
             {e.freeform && <Freeform disabled={ui.busy} onSubmit={freeformSubmit} />}
             {e.thinking && <div className="dim">The Game Master considers your words…</div>}
           </>
@@ -309,19 +313,21 @@ function Shop() {
   const gear = S.player.inventory.filter((i: any) => ["weapon", "armor"].includes(D.items[i.id].type));
   const disc = sh.discount - sh.surcharge;
   const [hag, setHag] = useState("");
+  const [thief, setThief] = useState("");
+  const odds = (id: string) => Math.round(Math.max(0.05, Math.min(0.95, (21 - (shopTheftDc(S, D.items[id].tier, sh.npc ? S.npcs[sh.npc] : null) - checkBonus(S, "Steal (AGI)", "AGI", "theft"))) / 20)) * 100);
   return (
     <Modal title={smith ? "🔨 Blacksmith" : sh.kind === "wander" ? "🛒 Wandering Merchant" : "🛒 Shop"} wide onClose={T.closeShop}>
       <div className="row"><span className="dim">{sh.msg}</span><span className="gold">{S.player.gold}g</span></div>
       <div className="grid g3" style={{ margin: "6px 0" }}>
-        {(smith ? ["repair", "upgrade"] : ["buy", "sell"]).map((t) => <Btn key={t} cls={sh.tab === t ? "" : "alt"} onClick={() => { sh.tab = t; notify(); }}>{t}</Btn>)}
+        {(smith ? ["repair", "upgrade"] : ["buy", "sell"]).map((t) => <Btn key={t} cls={sh.tab === t ? "" : "quiet"} onClick={() => { sh.tab = t; notify(); }}>{t}</Btn>)}
       </div>
       {!smith && sh.tab === "buy" && (
         <>
-          {!sh.haggled && <div style={{ display: "flex", gap: 6, marginBottom: 6 }}><input className="in" value={hag} maxLength={140} placeholder="Haggle: type a persuasive argument (CHA check)" onChange={(e) => setHag(e.target.value)} /><Btn cls="alt" disabled={ui.busy} onClick={() => { T.doHaggle(hag); setHag(""); }}>Haggle</Btn></div>}
+          {!sh.haggled && <div style={{ display: "flex", gap: 6, marginBottom: 6 }}><input className="in" value={hag} maxLength={140} placeholder="Haggle: make your case (once a day)" onChange={(e) => setHag(e.target.value)} /><Btn cls="alt" disabled={ui.busy} onClick={() => { T.doHaggle(hag); setHag(""); }}>Haggle</Btn></div>}
           {disc !== 0 && <div className={disc > 0 ? "good" : "bad"}>{disc > 0 ? `Discount ${Math.round(disc * 100)}%` : `Surcharge ${Math.round(-disc * 100)}%`}</div>}
           {stock.map((id) => { const d = D.items[id]; const p = priceOf(S, id, "buy", sh.region, disc); return (
             <div className="row" key={id}><span><span className={d.rarity === "rare" || d.rarity === "epic" ? "gold" : ""}>{d.name}</span> <span className="dim">{d.desc}{d.weapon ? ` ${d.weapon.dice} ${d.weapon.dtype}` : ""}{d.ac ? ` AC+${d.ac}` : ""}</span></span>
-              <span style={{ display: "flex", gap: 4 }}><Btn cls="sm" disabled={S.player.gold < p || sh.refuse} onClick={() => T.buy(id)}>{p}g</Btn><Btn cls="sm danger" disabled={ui.busy} title="Steal (AGI check, risk wanted level)" onClick={() => T.stealFromShop(id)}>🤏</Btn></span></div>); })}
+              <span style={{ display: "flex", gap: 4 }}><Btn cls="sm" disabled={S.player.gold < p || sh.refuse} onClick={() => T.buy(id)}>{p}g</Btn><Btn cls={`sm ${thief === id ? "danger" : "quiet"}`} disabled={ui.busy} onClick={() => { if (thief === id) { setThief(""); void T.stealFromShop(id); } else setThief(id); }}>{thief === id ? `Risk it? ${odds(id)}%` : "Steal"}</Btn></span></div>); })}
         </>
       )}
       {!smith && sh.tab === "sell" && S.player.inventory.filter((i: any) => D.items[i.id].type !== "key").map((i: any) => (
@@ -334,12 +340,13 @@ function Shop() {
 function Tavern() {
   const S: any = getS();
   const tab = ui.tavernTab;
+  const old = (id: string) => S.party.some((p: any) => p.id === id);
   const offered = S.quests.filter((q: any) => q.state === "OFFERED" && q.region === S.loc.region);
   const active = S.quests.filter((q: any) => ["ACCEPTED", "IN_PROGRESS", "BRANCHING"].includes(q.state));
   const comps = availableCompanions(S).concat(S.party.filter((p: any) => p.status !== "active").map((p: any) => ({ id: p.id, name: p.name, class: p.classId, goal: p.goal, traits: p.traits })));
   return (
     <Modal title="🍺 Tavern" wide onClose={closeModal}>
-      <div className="grid g3">{[["quests", "Board"], ["rumors", "Rumors"], ["recruit", "Companions"]].map(([k, l]) => <Btn key={k} cls={tab === k ? "" : "alt"} onClick={() => { ui.tavernTab = k; notify(); }}>{l}</Btn>)}</div>
+      <div className="grid g3">{[["quests", "Board"], ["rumors", "Rumors"], ["recruit", "Companions"]].map(([k, l]) => <Btn key={k} cls={tab === k ? "" : "quiet"} onClick={() => { ui.tavernTab = k; notify(); }}>{l}</Btn>)}</div>
       {tab === "quests" && (
         <div style={{ marginTop: 8 }}>
           <h4 className="gold">Your quests</h4>
@@ -352,7 +359,7 @@ function Tavern() {
         </div>
       )}
       {tab === "rumors" && <div style={{ marginTop: 8 }}>{T.rumorList().map((r, i) => <div key={i} className="row">“{r}”</div>)}<h4 className="gold">Whispers of the wider world</h4>{activeThreads(S).slice(0, 3).map((t: any) => <div key={t.id} className="dim">• {t.known[t.known.length - 1]} ({pressureLabel(t.pressure)})</div>)}</div>}
-      {tab === "recruit" && <div style={{ marginTop: 8 }}>{!comps.length && <div className="dim">Everyone worth knowing is already at your side.</div>}{comps.map((c: any) => <div key={c.id} className="row" style={{ alignItems: "flex-start" }}><span><span className="gold">{c.name}</span> <span className="dim">{c.class ?? ""} · {c.traits?.join(", ")}<br />Goal: {c.goal}</span></span><Btn cls="sm good" onClick={() => T.tavernRecruit(c.id)}>Recruit</Btn></div>)}</div>}
+      {tab === "recruit" && <div style={{ marginTop: 8 }}>{!comps.length && <div className="dim">Everyone worth knowing is already at your side.</div>}{comps.map((c: any) => <div key={c.id} className="row" style={{ alignItems: "flex-start" }}><span><span className="gold">{c.name}</span> <span className="dim">{c.class ?? ""} · {c.traits?.join(", ")}<br />Goal: {c.goal}</span></span><Btn cls="sm good" disabled={!old(c.id) && S.player.gold < hireCost(S)} onClick={() => T.tavernRecruit(c.id)}>{old(c.id) ? "Welcome back" : `Hire ${hireCost(S)}g`}</Btn></div>)}</div>}
     </Modal>
   );
 }
@@ -402,16 +409,10 @@ function LevelUp() {
 }
 function Victory() {
   const v = ui.victory!;
-  useEffect(() => {
-    const id = setTimeout(() => {
-      if (ui.modal === "victory") C.victoryContinue();
-    }, 2200);
-    return () => clearTimeout(id);
-  }, []);
   return (
     <Modal title="🏆 Victory!">
       <div className="grid g2"><div className="good">+{v.xp} XP</div><div className="gold">+{v.gold} gold</div></div>
-      {v.items.length > 0 && <div>Loot: {v.items.join(", ")}</div>}
+      {v.items.length > 0 && <div className="loot">{v.items.map((x, i) => <div key={i} style={{ animationDelay: `${i * 90}ms` }}>✧ {x}</div>)}</div>}
       {v.levelUps.map((l, i) => <div key={i} className="gold">{l}</div>)}
       {v.titles.map((t) => <div key={t} className="gold">★ New title: {t}</div>)}
       <div style={{ marginTop: 8, textAlign: "right" }}><Btn onClick={C.victoryContinue}><span className="kbd">↵</span>Continue</Btn></div>
@@ -423,7 +424,7 @@ function Resurrect() {
   return (
     <Modal title="💀 Fallen">
       <p>Your hero has died. In this campaign, death is not always the end — but it is never free.</p>
-      <p>Resurrection costs <span className="gold">{c.gold} gold</span>{c.feather ? " (reduced by your Phoenix Feather)" : ""}, leaves a permanent scar, and costs days.</p>
+      <p>Resurrection costs <span className="gold">{c.gold} gold</span>{c.feather ? " (reduced by your Phoenix Feather)" : ""}, leaves a permanent scar, and costs days.{c.first ? " The first time, the shrine takes whatever you have. Next time it won't be so kind." : ""}</p>
       <div className="grid g2"><Btn cls="good" disabled={S.player.gold < c.gold} onClick={C.doResurrect}>Resurrect ({c.gold}g)</Btn><Btn cls="danger" onClick={C.declineResurrect}>Accept fate</Btn></div>
     </Modal>
   );

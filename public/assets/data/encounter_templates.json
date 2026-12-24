@@ -1,41 +1,523 @@
 {
   "social": [
-    { "id": "stranded_merchant", "title": "Stranded Merchant", "desc": "A merchant sits beside a broken wagon, hugging a strongbox.", "npc": "merchant", "stake": "A strongbox of wares", "tier": 1 },
-    { "id": "suspicious_guard", "title": "Suspicious Sentry", "desc": "A sentry bars the passage, eyeing your gear.", "npc": "guard", "stake": "Safe passage", "tier": 1 },
-    { "id": "wounded_scout", "title": "Wounded Scout", "desc": "A scout lies bleeding, clutching a sealed report.", "npc": "scout", "stake": "A sealed report", "tier": 1 },
-    { "id": "drunk_noble", "title": "Drunken Noble", "desc": "A noble sprawls over a camp chair, jewelry glittering.", "npc": "noble", "stake": "A noble's favor", "tier": 2 },
-    { "id": "bandit_toll", "title": "Toll Collectors", "desc": "A masked highwayman demands a toll.", "npc": "bandit", "stake": "Your coin purse", "tier": 1 },
-    { "id": "cult_recruiter", "title": "The Whispering Acolyte", "desc": "A hooded figure hums a hymn and offers you a dark invitation.", "npc": "cultist", "stake": "Forbidden knowledge", "tier": 3 },
-    { "id": "lost_scholar", "title": "Lost Scholar", "desc": "A scholar pores over a map, hopelessly lost.", "npc": "scholar", "stake": "Lost lore", "tier": 2 },
-    { "id": "refugee_family", "title": "Refugee Family", "desc": "A family huddles over a dying fire, hungry and afraid.", "npc": "villager", "stake": "Their gratitude", "tier": 1 },
-    { "id": "traveling_priest", "title": "Traveling Priest", "desc": "A priest tends the wounded of a small caravan.", "npc": "priest", "stake": "A blessing", "tier": 2 },
-    { "id": "grumpy_smith", "title": "Grumpy Smith", "desc": "A smith hammers at a portable forge, cursing at the iron.", "npc": "smith", "stake": "A masterwork favor", "tier": 2 }
+    {
+      "id": "stranded_merchant",
+      "title": "Stranded Merchant",
+      "desc": "A merchant sits beside a broken wagon, hugging a strongbox.",
+      "npc": "merchant",
+      "stake": "A strongbox of wares",
+      "tier": 1
+    },
+    {
+      "id": "suspicious_guard",
+      "title": "Suspicious Sentry",
+      "desc": "A sentry bars the passage, eyeing your gear.",
+      "npc": "guard",
+      "stake": "Safe passage",
+      "tier": 1
+    },
+    {
+      "id": "wounded_scout",
+      "title": "Wounded Scout",
+      "desc": "A scout lies bleeding, clutching a sealed report.",
+      "npc": "scout",
+      "stake": "A sealed report",
+      "tier": 1
+    },
+    {
+      "id": "drunk_noble",
+      "title": "Drunken Noble",
+      "desc": "A noble sprawls over a camp chair, jewelry glittering.",
+      "npc": "noble",
+      "stake": "A noble's favor",
+      "tier": 2
+    },
+    {
+      "id": "bandit_toll",
+      "title": "Toll Collectors",
+      "desc": "A masked highwayman demands a toll.",
+      "npc": "bandit",
+      "stake": "Your coin purse",
+      "tier": 1
+    },
+    {
+      "id": "cult_recruiter",
+      "title": "The Whispering Acolyte",
+      "desc": "A hooded figure hums a hymn and offers you a dark invitation.",
+      "npc": "cultist",
+      "stake": "Forbidden knowledge",
+      "tier": 3
+    },
+    {
+      "id": "lost_scholar",
+      "title": "Lost Scholar",
+      "desc": "A scholar pores over a map, hopelessly lost.",
+      "npc": "scholar",
+      "stake": "Lost lore",
+      "tier": 2
+    },
+    {
+      "id": "refugee_family",
+      "title": "Refugee Family",
+      "desc": "A family huddles over a dying fire, hungry and afraid.",
+      "npc": "villager",
+      "stake": "Their gratitude",
+      "tier": 1
+    },
+    {
+      "id": "traveling_priest",
+      "title": "Traveling Priest",
+      "desc": "A priest tends the wounded of a small caravan.",
+      "npc": "priest",
+      "stake": "A blessing",
+      "tier": 2
+    },
+    {
+      "id": "grumpy_smith",
+      "title": "Grumpy Smith",
+      "desc": "A smith hammers at a portable forge, cursing at the iron.",
+      "npc": "smith",
+      "stake": "A masterwork favor",
+      "tier": 2
+    }
   ],
   "obstacle": [
-    { "id": "locked_chest", "title": "Locked Chest", "desc": "A sturdy iron-bound chest, locked tight.", "skill": "lock", "stake": "Treasure", "tier": 1 },
-    { "id": "collapsed_passage", "title": "Collapsed Passage", "desc": "Rubble blocks the tunnel. Something glitters behind it.", "skill": "force", "stake": "A hidden cache", "tier": 1 },
-    { "id": "rune_door", "title": "Sealed Rune Door", "desc": "A door etched with glowing runes hums as you approach.", "skill": "arcane", "stake": "A sealed vault", "tier": 2 },
-    { "id": "rope_bridge", "title": "Rotten Rope Bridge", "desc": "A frayed bridge spans a chasm.", "skill": "agility", "stake": "The shortcut", "tier": 1 },
-    { "id": "poison_trap", "title": "Pressure-Plate Corridor", "desc": "Suspicious tiles dot the floor ahead; darts line the walls.", "skill": "trap", "stake": "Safe passage", "tier": 1 },
-    { "id": "puzzle_statue", "title": "Riddling Statue", "desc": "A stone sphinx asks a question you barely understand.", "skill": "riddle", "stake": "A guardian's reward", "tier": 2 }
+    {
+      "id": "locked_chest",
+      "title": "Locked Chest",
+      "desc": "A sturdy iron-bound chest, locked tight.",
+      "skill": "lock",
+      "stake": "Treasure",
+      "tier": 1
+    },
+    {
+      "id": "collapsed_passage",
+      "title": "Collapsed Passage",
+      "desc": "Rubble blocks the tunnel. Something glitters behind it.",
+      "skill": "force",
+      "stake": "A hidden cache",
+      "tier": 1
+    },
+    {
+      "id": "rune_door",
+      "title": "Sealed Rune Door",
+      "desc": "A door etched with glowing runes hums as you approach.",
+      "skill": "arcane",
+      "stake": "A sealed vault",
+      "tier": 2
+    },
+    {
+      "id": "rope_bridge",
+      "title": "Rotten Rope Bridge",
+      "desc": "A frayed bridge spans a chasm.",
+      "skill": "agility",
+      "stake": "The shortcut",
+      "tier": 1
+    },
+    {
+      "id": "poison_trap",
+      "title": "Pressure-Plate Corridor",
+      "desc": "Suspicious tiles dot the floor ahead; darts line the walls.",
+      "skill": "trap",
+      "stake": "Safe passage",
+      "tier": 1
+    },
+    {
+      "id": "puzzle_statue",
+      "title": "Riddling Statue",
+      "desc": "A stone sphinx asks a question you barely understand.",
+      "skill": "riddle",
+      "stake": "A guardian's reward",
+      "tier": 2
+    },
+    {
+      "id": "flooded_stair",
+      "title": "Flooded Stairwell",
+      "desc": "The steps go down into black water. A lantern still burns on the far side.",
+      "skill": "agility",
+      "stake": "Whatever the lantern-bearer left",
+      "tier": 1
+    },
+    {
+      "id": "buried_wagon",
+      "title": "Buried Wagon",
+      "desc": "A supply wagon lies under a landslide with one wheel still turning.",
+      "skill": "force",
+      "stake": "Supplies",
+      "tier": 1
+    },
+    {
+      "id": "whispering_safe",
+      "title": "Whispering Strongbox",
+      "desc": "The lock mutters guesses at its own combination. All of them are wrong.",
+      "skill": "lock",
+      "stake": "The contents, and some quiet",
+      "tier": 1
+    },
+    {
+      "id": "mirror_hall",
+      "title": "Hall of Mirrors",
+      "desc": "Every reflection is a half-second late except one.",
+      "skill": "arcane",
+      "stake": "What the honest mirror guards",
+      "tier": 2
+    },
+    {
+      "id": "toll_statue",
+      "title": "The Toll Statue",
+      "desc": "A stone hand is held out, palm up. Its plaque reads: \"What gets larger the more you take away?\"",
+      "skill": "riddle",
+      "stake": "Passage and a gift",
+      "tier": 2
+    }
   ],
   "choice": [
-    { "id": "shrine_choice", "title": "Forgotten Shrine", "desc": "A cracked shrine radiates strange power. Something has been offered here before.", "stake": "A boon or a curse", "tier": 1 },
-    { "id": "campsite_ruins", "title": "Ruined Camp", "desc": "The remains of a camp: bedrolls, a diary, a half-eaten meal.", "stake": "Clues and supplies", "tier": 1 }
+    {
+      "id": "shrine_choice",
+      "title": "Forgotten Shrine",
+      "desc": "A cracked shrine radiates strange power. Something has been offered here before.",
+      "stake": "A boon or a curse",
+      "tier": 1
+    },
+    {
+      "id": "campsite_ruins",
+      "title": "Ruined Camp",
+      "desc": "The remains of a camp: bedrolls, a diary, a half-eaten meal.",
+      "stake": "Clues and supplies",
+      "tier": 1
+    },
+    {
+      "id": "blood_font",
+      "title": "The Red Font",
+      "desc": "A stone basin fills itself as you approach. The inscription says it trades fairly.",
+      "stake": "Blood for power",
+      "tier": 1,
+      "options": [
+        {
+          "id": "give",
+          "label": "🩸 Give it your blood",
+          "sub": "Lose HP, gain treasure",
+          "fx": [
+            {
+              "k": "trapdmg",
+              "mult": 1
+            },
+            {
+              "k": "loot",
+              "mult": 1.4
+            }
+          ],
+          "text": "The basin drinks, and pays what it owes."
+        },
+        {
+          "id": "bless",
+          "label": "🙏 Cleanse it",
+          "intent": "pray",
+          "skill": "CHA",
+          "risk": "medium",
+          "fx": [
+            {
+              "k": "heal",
+              "frac": 0.5
+            }
+          ]
+        },
+        {
+          "id": "smash",
+          "label": "🔨 Break it",
+          "intent": "force",
+          "skill": "STR",
+          "risk": "high",
+          "fx": [
+            {
+              "k": "xp",
+              "n": 8
+            },
+            {
+              "k": "rep",
+              "axis": "heroic",
+              "n": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dying_foe",
+      "title": "The One They Left",
+      "desc": "A wounded enemy is propped against the wall, abandoned by the rest. They look at your weapon, then at you.",
+      "stake": "Mercy or advantage",
+      "tier": 1,
+      "options": [
+        {
+          "id": "mercy",
+          "label": "💧 Give them water",
+          "sub": "No check · learn something",
+          "fx": [
+            {
+              "k": "knowledge"
+            },
+            {
+              "k": "rep",
+              "axis": "heroic",
+              "n": 4
+            },
+            {
+              "k": "tag",
+              "tag": "mercy"
+            }
+          ],
+          "text": "They drink, and then they talk. They owe the boss nothing now."
+        },
+        {
+          "id": "question",
+          "label": "😠 Demand answers",
+          "intent": "intimidate",
+          "skill": "STR",
+          "risk": "medium",
+          "fx": [
+            {
+              "k": "knowledge"
+            },
+            {
+              "k": "reveal",
+              "chance": 1
+            }
+          ]
+        },
+        {
+          "id": "loot",
+          "label": "🎒 Take their pack",
+          "sub": "No check · they'll remember",
+          "fx": [
+            {
+              "k": "loot",
+              "mult": 0.6
+            },
+            {
+              "k": "rep",
+              "axis": "heroic",
+              "n": -4
+            }
+          ],
+          "text": "They don't stop you. They just watch."
+        }
+      ]
+    },
+    {
+      "id": "gambler",
+      "title": "Bones at the Crossroads",
+      "desc": "A skeleton sits at a card table. Fresh cards are dealt for two, and there's a small pile of gold on its side.",
+      "stake": "Your luck",
+      "tier": 1,
+      "options": [
+        {
+          "id": "play",
+          "label": "🃏 Play a hand (15g)",
+          "cost": 15,
+          "intent": "deceive",
+          "skill": "CHA",
+          "risk": "medium",
+          "fx": [
+            {
+              "k": "loot",
+              "mult": 1.5
+            }
+          ]
+        },
+        {
+          "id": "cheat",
+          "label": "🤏 Pocket the pot",
+          "intent": "steal",
+          "skill": "AGI",
+          "risk": "high",
+          "fx": [
+            {
+              "k": "loot",
+              "mult": 1
+            }
+          ]
+        },
+        {
+          "id": "shuffle",
+          "label": "🔍 Study the cards",
+          "intent": "search",
+          "skill": "INT",
+          "risk": "low",
+          "fx": [
+            {
+              "k": "knowledge"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "armory",
+      "title": "A Soldier's Cairn",
+      "desc": "Stones are piled over a soldier, their gear laid neatly on top. Someone cared about this.",
+      "stake": "Good steel or a good name",
+      "tier": 1,
+      "options": [
+        {
+          "id": "honour",
+          "label": "🕯 Tend the cairn",
+          "sub": "No check · good repute",
+          "fx": [
+            {
+              "k": "rep",
+              "axis": "religious",
+              "n": 5
+            },
+            {
+              "k": "rep",
+              "axis": "heroic",
+              "n": 3
+            },
+            {
+              "k": "heal",
+              "frac": 0.25
+            },
+            {
+              "k": "xp",
+              "n": 5
+            }
+          ],
+          "text": "You straighten the stones. You feel steadier for it."
+        },
+        {
+          "id": "take",
+          "label": "⚔ Take the gear",
+          "intent": "desecrate",
+          "skill": "AGI",
+          "risk": "medium",
+          "fx": [
+            {
+              "k": "loot",
+              "mult": 1.6
+            }
+          ]
+        },
+        {
+          "id": "oil",
+          "label": "🔧 Borrow the whetstone",
+          "sub": "Repairs all gear",
+          "fx": [
+            {
+              "k": "repair"
+            },
+            {
+              "k": "time",
+              "hours": 1
+            }
+          ],
+          "text": "You put everything back exactly where it was."
+        }
+      ]
+    }
   ],
   "lore": [
-    { "id": "murals", "title": "Faded Murals", "desc": "Murals tell a story of the people who once held this place." },
-    { "id": "war_table", "title": "Abandoned War Table", "desc": "Maps and orders lie scattered across a table." },
-    { "id": "diary", "title": "A Dead Man's Diary", "desc": "A diary kept by someone who did not get out." }
+    {
+      "id": "murals",
+      "title": "Faded Murals",
+      "desc": "Murals tell a story of the people who once held this place."
+    },
+    {
+      "id": "war_table",
+      "title": "Abandoned War Table",
+      "desc": "Maps and orders lie scattered across a table."
+    },
+    {
+      "id": "diary",
+      "title": "A Dead Man's Diary",
+      "desc": "A diary kept by someone who did not get out."
+    },
+    {
+      "id": "tally_wall",
+      "title": "Tally Wall",
+      "desc": "Days are scratched into the stone in neat fives. The last group stops at three."
+    },
+    {
+      "id": "letters",
+      "title": "Undelivered Letters",
+      "desc": "A courier's satchel. Every letter is addressed to someone in this dungeon."
+    },
+    {
+      "id": "ledger",
+      "title": "The Quartermaster's Ledger",
+      "desc": "Food, rope, candles, and one column headed only \"feeding\"."
+    }
   ],
   "prisoner": [
-    { "id": "caged_prisoner", "title": "Caged Prisoner", "desc": "A prisoner rattles a cage and whispers for help.", "npc": "villager" }
+    {
+      "id": "caged_prisoner",
+      "title": "Caged Prisoner",
+      "desc": "A prisoner rattles a cage and whispers for help.",
+      "npc": "villager"
+    }
   ],
   "trap": [
-    { "id": "dart_trap", "title": "Dart Gallery", "desc": "A corridor lined with tiny holes." },
-    { "id": "pit_trap", "title": "Spiked Pit", "desc": "The floor is suspiciously clean." }
+    {
+      "id": "dart_trap",
+      "title": "Dart Gallery",
+      "desc": "A corridor lined with tiny holes."
+    },
+    {
+      "id": "pit_trap",
+      "title": "Spiked Pit",
+      "desc": "The floor is suspiciously clean."
+    },
+    {
+      "id": "swinging_blades",
+      "title": "The Pendulums",
+      "desc": "Three blades swing out of time with each other. Somebody still oils them."
+    },
+    {
+      "id": "gas_vents",
+      "title": "Sighing Vents",
+      "desc": "Yellow vapour leaks from the grates in slow, regular breaths."
+    },
+    {
+      "id": "false_floor",
+      "title": "Painted Floor",
+      "desc": "Half of these flagstones are painted canvas. It's very good painting."
+    },
+    {
+      "id": "bell_wires",
+      "title": "Bell Wires",
+      "desc": "A web of threads, each with a small brass bell. Nobody down here is a heavy sleeper."
+    },
+    {
+      "id": "rolling_stone",
+      "title": "The Long Slope",
+      "desc": "A sloping corridor, a round boulder and a groove worn exactly to fit."
+    }
   ],
   "puzzle": [
-    { "id": "rune_puzzle", "title": "Rune Pillars", "desc": "Four pillars with rotating runes. Something must be aligned." }
+    {
+      "id": "rune_puzzle",
+      "title": "Rune Pillars",
+      "desc": "Four pillars with rotating runes. Something must be aligned."
+    },
+    {
+      "id": "scales",
+      "title": "The Honest Scales",
+      "desc": "Two bronze pans and a heap of weights, one of them a fake. You get two weighings."
+    },
+    {
+      "id": "star_floor",
+      "title": "Star Floor",
+      "desc": "A night sky is inlaid in the floor. One constellation is missing a star, and there's a loose gem nearby."
+    },
+    {
+      "id": "chess_ghost",
+      "title": "The Unfinished Game",
+      "desc": "A chessboard is mid-game, white to move. The empty chair opposite is pulled out politely."
+    },
+    {
+      "id": "singing_pipes",
+      "title": "Singing Pipes",
+      "desc": "Five pipes and five levers. The draught hums four notes of a tune, then waits."
+    }
   ]
 }

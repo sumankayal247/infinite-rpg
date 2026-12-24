@@ -71,16 +71,20 @@ async function chatJSON(prompt: string, ms: number): Promise<any | null> {
 const SYSTEM = `You are the Game Master of a dark fantasy RPG. You ONLY narrate. You NEVER decide dice, damage, gold, XP, items, stats, or whether anything succeeds: the ENGINE_RESULT is final truth. Use only facts from CONTEXT. Never revive anyone in DEAD_NPCS_DO_NOT_REVIVE. Never invent past player actions. Do not state numbers for gold, XP or damage unless they appear in ENGINE_RESULT. Respond ONLY with strict JSON.`;
 
 // ---------- Fallback narration (offline cache) ----------
-const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "").replace(/(^|[.!?]\s+)([a-z])/g, (_, a, b) => a + b.toUpperCase());
+const recentLines: string[] = [];
+/** Offline narrator. Prefers lines written for this biome or for a named NPC, and avoids repeating itself. */
 export function fallbackNarration(kind: string, v: Record<string, string> = {}): string {
   const n = D.fallback.narration;
-  const r = stream("cosmetic");
-  const found: string[] | undefined = kind.startsWith("room.") ? n.room[kind.slice(5)] : n[kind];
-  const pool: string[] = found?.length ? found : n.success;
-  return fill(r.pick(pool), { actor: v.actor ?? "they", target: v.target ?? "the foe", action: v.action ?? "the move" });
+  const base: string[] | undefined = kind.startsWith("room.") ? n.room[kind.slice(5)] : n[kind];
+  const pool = [...(base?.length ? base : n.success), ...(v.biome ? n[`${kind}@${v.biome}`] ?? [] : []), ...(v.actor ? n[`${kind}_npc`] ?? [] : [])].filter((l) => v.actor || !l.includes("{actor}"));
+  const fresh = pool.filter((l) => !recentLines.includes(l));
+  const line = stream("cosmetic").pick(fresh.length ? fresh : pool);
+  recentLines.push(line); if (recentLines.length > 24) recentLines.shift();
+  return fill(line, { actor: v.actor ?? "", target: v.target ?? "the foe", action: v.action ?? "the move" });
 }
 export async function narrate(S: GameState, kind: string, o: { engine: string; scene: SceneInfo; vars?: Record<string, string>; fallbackKind?: string; intent?: string }): Promise<string> {
-  const fb = () => (S.flags.hallucination > 0 ? fallbackNarration("hallucination") + " " : "") + fallbackNarration(o.fallbackKind ?? kind, o.vars);
+  const fb = () => (S.flags.hallucination > 0 ? fallbackNarration("hallucination") + " " : "") + fallbackNarration(o.fallbackKind ?? kind, { ...o.vars, biome: S.dungeons[S.loc.dungeon ?? ""]?.biome ?? D.regionMap[S.loc.region]?.biome });
   if (!ready()) { const t = fb(); noteSession(o.engine.slice(0, 80)); return t; }
   const ctx = buildContext(S, { ...o.scene, engine: o.engine, intent: o.intent ? sanitizeInput(o.intent) : undefined, recent: sessionLines() });
   const prompt = `${SYSTEM}\nCONTEXT: ${JSON.stringify(ctx)}\nTASK: Narrate this ${kind} in 1-2 vivid sentences. ${S.flags.hallucination > 0 ? "The player is hallucinating: describe it bizarrely. " : ""}Return {"text":"..."}`;
@@ -105,7 +109,7 @@ export function localFlavor(S: GameState, defId: string, biomeTheme: string): Fl
   const pool: string[] = D.fallback.enemy_flavor[def.family] ?? D.fallback.enemy_flavor.default;
   const themeByFamily: Record<string, string> = { undead: "shadow", cult: "shadow", elemental: biomeTheme === "frost" ? "ice" : "fire", spider: "poison", ooze: "poison", rift: "shadow", dragon: "fire", construct: "fire" };
   const th = themeByFamily[def.family] ?? (biomeTheme === "frost" ? "ice" : biomeTheme === "ember" ? "fire" : "neutral");
-  return { desc: stream("cosmetic").pick(pool), theme: def.boss ? th : th };
+  return { desc: def.boss ? def.desc : stream("cosmetic").pick([def.desc, ...pool]), theme: th };
 }
 export async function flavorEnemy(S: GameState, defId: string, region: string, level: number, biome: string): Promise<Flavor> {
   const key = `fl:${defId}:${region}`;

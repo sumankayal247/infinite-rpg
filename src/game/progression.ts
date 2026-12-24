@@ -57,6 +57,7 @@ export function gainXp(ch: Character, amount: number): LevelUp[] {
     }
     const d = deriveStats(ch);
     ch.hp = Math.min(d.maxHp, ch.hp + cls.hp_per_level + d.mods.VIT + 2);
+    if (ch.level === 5 && ["warrior", "ranger", "paladin", "rogue"].includes(ch.classId)) text.push("Extra Attack: your basic Attack strikes twice");
     if (ch.level === 5) text.push("Exploration option unlocked: Frostpeak");
     ups.push({ level: ch.level, text });
   }
@@ -80,8 +81,15 @@ export function chooseSubclass(ch: Character, id: string): boolean {
   ch.subclass = id; refreshAbilities(ch);
   return true;
 }
+/** Never offer a feat the build cannot use. */
+function featFits(ch: Character, f: any): boolean {
+  if (!f.needs || f.needs === "party") return true;
+  if (f.needs === "melee_str") return ["warrior", "paladin"].includes(ch.classId);
+  if (f.needs === "ranged") return ["ranger", "mage"].includes(ch.classId);
+  return ["mage", "cleric", "paladin"].includes(ch.classId);
+}
 export function featOptions(ch: Character): any[] {
-  const pool = D.feats.filter((f: any) => !ch.feats.includes(f.id));
+  const pool = D.feats.filter((f: any) => !ch.feats.includes(f.id) && featFits(ch, f));
   const r = seeded(hashStr(ch.name) + ch.level * 31 + ch.feats.length * 7);
   return r.shuffle(pool).slice(0, 4);
 }

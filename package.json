@@ -6,9 +6,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "npx --yes tsx scripts/regress.ts",
+    "sim": "npx --yes tsx scripts/sim.ts"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "5.3.1",
+    "@fontsource/pixelify-sans": "5.3.1",
     "dotenv": "17.3.1",
     "drizzle-orm": "0.45.2",
     "next": "16.2.6",

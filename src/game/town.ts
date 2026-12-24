@@ -7,7 +7,7 @@ import { haggle, playerCheck, shopTheftDc } from "./skills";
 import { npcFor } from "./npc";
 import { addWanted, lawResponse, jail, payFine, fineAmount } from "./crime";
 import { deriveStats, clamp } from "./engine";
-import { campScene, recruit } from "./party";
+import { campScene, recruit, companionMaxHp } from "./party";
 import { healWounds, woundCost } from "./death";
 import { respec, respecCost } from "./progression";
 import { accept, abandon, turnIn, gatherCheck, offerQuests } from "./quest";
@@ -27,7 +27,10 @@ export function openShop(kind: "shop" | "smith" | "wander", region?: string) {
   const reg = region ?? S.loc.region;
   const npc = npcFor(S, kind === "smith" ? "smith" : "merchant", reg);
   npc.known = true;
-  ui.shop = { kind, region: reg, discount: 0, surcharge: kind === "wander" ? 0.15 : 0, refuse: false, msg: `${npc.name} eyes you. "Looking to ${kind === "smith" ? "work metal" : "trade"}?"`, tab: kind === "smith" ? "repair" : "buy", haggled: false, npc: npc.id };
+  // Bargains stick for the day: reopening the door is not a reroll.
+  const deal = S.flags.deals?.[reg + kind];
+  const old = deal?.day === today(S) ? deal : null;
+  ui.shop = { kind, region: reg, discount: old?.discount ?? 0, surcharge: (kind === "wander" ? 0.15 : 0) + (old?.surcharge ?? 0), refuse: old?.refuse ?? false, msg: `${npc.name} eyes you. "Looking to ${kind === "smith" ? "work metal" : "trade"}?"`, tab: kind === "smith" ? "repair" : "buy", haggled: !!old, npc: npc.id };
   ui.modal = kind === "smith" ? "smith" : "shop";
   passTime(0);
   notify();
@@ -42,16 +45,17 @@ export function buy(id: string) {
   if (sh.refuse) { toast("The merchant refuses to trade with you."); return; }
   const disc = sh.discount - sh.surcharge;
   const r = buyItem(S, id, sh.region, disc);
-  sh.msg = r.msg; if (r.ok) sfx("coin"); else sfx("miss"); notify();
+  sh.msg = r.msg; if (r.ok) sfx("coin"); else sfx("miss"); autosave(); notify();
 }
 export function sell(uid: string) {
   const S = getS(); const sh = ui.shop!;
   if (sh.refuse) { toast("The merchant refuses to trade with you."); return; }
   const r = sellItem(S, uid, sh.region, 1);
-  sh.msg = r.msg; if (r.ok) sfx("coin"); notify();
+  sh.msg = r.msg; if (r.ok) sfx("coin"); autosave(); notify();
 }
 export async function doHaggle(text: string) {
   const S = getS(); const sh = ui.shop!;
+  if (ui.busy) return;
   if (sh.haggled) { toast("You've already haggled here."); return; }
   const npc = sh.npc ? S.npcs[sh.npc] : null;
   ui.busy = true; notify();
@@ -59,13 +63,15 @@ export async function doHaggle(text: string) {
   await rollModal(h.roll);
   sh.haggled = true; sh.discount = h.discount; sh.surcharge += h.surcharge; sh.refuse = h.refuse;
   sh.msg = h.refuse ? "The merchant throws up their hands: no deal today!" : h.discount ? `Success! A ${Math.round(h.discount * 100)}% discount.` : "The merchant isn't impressed. Prices rise slightly.";
+  S.flags.deals = { ...(S.flags.deals ?? {}), [sh.region + sh.kind]: { day: today(S), discount: h.discount, surcharge: h.surcharge, refuse: h.refuse } };
   S.stats.socialWins += h.discount ? 1 : 0;
-  ui.busy = false; notify();
+  ui.busy = false; autosave(); notify();
 }
 export async function stealFromShop(id: string) {
   const S = getS(); const sh = ui.shop!;
   const npc = sh.npc ? S.npcs[sh.npc] : null;
   const def = D.items[id];
+  if (ui.busy) return;
   ui.busy = true; notify();
   const roll = playerCheck(S, "Steal (AGI)", "AGI", shopTheftDc(S, def.tier, npc), { tag: "theft" });
   await rollModal(roll);
@@ -92,18 +98,28 @@ export async function stealFromShop(id: string) {
     }
     sfx("miss");
   }
-  ui.busy = false; notify();
+  ui.busy = false; autosave(); notify();
 }
-export function doRepair(uid: string) { const r = repairItem(getS(), uid); ui.shop!.msg = r.msg; if (r.ok) sfx("coin"); notify(); }
-export function doUpgrade(uid: string) { const r = upgradeItem(getS(), uid); ui.shop!.msg = r.msg; if (r.ok) { sfx("levelup"); stage.shake(2); } notify(); }
+export function doRepair(uid: string) { const r = repairItem(getS(), uid); ui.shop!.msg = r.msg; if (r.ok) sfx("coin"); autosave(); notify(); }
+export function doUpgrade(uid: string) { const r = upgradeItem(getS(), uid); ui.shop!.msg = r.msg; if (r.ok) { sfx("levelup"); stage.shake(2); } autosave(); notify(); }
 export function doEquip(uid: string) { pushLog(equipItem(getS(), uid), "sys"); sfx("click"); notify(); }
 export function doUnequip(slot: "weapon" | "armor" | "trinket") { unequipSlot(getS(), slot); notify(); }
 
 // ---------- town services ----------
+export const innPrice = () => { const S = getS(); return Math.round(D.rules.price.rest_inn * (1 + S.player.level * 0.3) * (S.world[S.loc.region].priceMod)); };
 export function inn() {
   const S = getS();
-  const cost = Math.round(D.rules.price.rest_inn * (1 + S.player.level * 0.3) * (S.world[S.loc.region].priceMod));
-  if (S.player.gold < cost) { toast(`A bed costs ${cost}g.`, "bad"); return; }
+  if (ui.busy) return;
+  const cost = innPrice();
+  if (S.player.gold < cost) {
+    // Broke heroes are never stuck: the barn is free, just not very good.
+    const m = deriveStats(S.player);
+    S.player.hp = Math.max(S.player.hp, Math.ceil(m.maxHp * 0.6)); S.player.res = Math.max(S.player.res, Math.ceil(m.maxRes * 0.6));
+    for (const p of S.party) p.hp = Math.max(p.hp, Math.ceil(companionMaxHp(p) * 0.6));
+    passTime(12);
+    pushLog("You can't afford a bed, so you sleep in the barn. It's free, and you feel somewhat better.", "good");
+    sfx("heal"); autosave(); notify(); return;
+  }
   S.player.gold -= cost;
   const m = deriveStats(S.player);
   S.player.hp = m.maxHp; S.player.res = m.maxRes;
@@ -120,7 +136,7 @@ export function healer() {
   const c = woundCost(S);
   if (!S.player.wounds.length) { toast("You have no wounds."); return; }
   if (S.player.gold < c) { toast(`Treatment costs ${c}g.`, "bad"); return; }
-  S.player.gold -= c; healWounds(S); pushLog(`The healer treats a wound (${c}g).`, "good"); sfx("heal"); passTime(4); notify();
+  S.player.gold -= c; healWounds(S); pushLog(`The healer treats a wound (${c}g).`, "good"); sfx("heal"); passTime(4); autosave(); notify();
 }
 export function shrineRespec() {
   const S = getS();
@@ -131,9 +147,9 @@ export function shrineRespec() {
 }
 export const respecPrice = () => respecCost(getS());
 export function tavernRecruit(id: string) {
-  const r = recruit(getS(), id); pushLog(r.msg, r.ok ? "good" : "bad"); toast(r.msg, r.ok ? "good" : "bad"); notify();
+  const r = recruit(getS(), id); pushLog(r.msg, r.ok ? "good" : "bad"); toast(r.msg, r.ok ? "good" : "bad"); autosave(); notify();
 }
-export function acceptQuest(id: string) { const m = accept(getS(), id); toast(m); pushLog(m, "sys"); sfx("click"); notify(); }
+export function acceptQuest(id: string) { const m = accept(getS(), id); toast(m); pushLog(m, "sys"); sfx("click"); autosave(); notify(); }
 export function abandonQuest(id: string) { const m = abandon(getS(), id); if (m) pushLog(m, "bad"); notify(); }
 export function completeQuest(id: string, choice: "honor" | "ransom" = "honor") {
   const S = getS();

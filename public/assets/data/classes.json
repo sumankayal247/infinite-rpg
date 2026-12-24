@@ -5,7 +5,7 @@
       "subclasses": [ { "id": "berserker", "name": "Berserker", "desc": "Doubles Rage gain and unlocks Reckless Frenzy.", "ability": "frenzy", "tag": "berserker" }, { "id": "guardian", "name": "Guardian", "desc": "Parries melee blows and unlocks Shield Wall.", "ability": "shield_wall", "tag": "parry" } ] },
     { "id": "rogue", "name": "Rogue", "icon": "🗡", "color": "#9b59b6", "role": "Burst assassin", "desc": "Hide, strike from the shadows, and regenerate Energy every turn.", "resource": { "type": "energy", "max": 10, "per_level": 0, "start": 10 }, "base": { "STR": 8, "VIT": 10, "AGI": 15, "CHA": 12, "INT": 10 }, "hp_base": 10, "hp_per_level": 5, "ac_bonus": 0, "cast_attr": "AGI", "starting": { "weapon": "dagger", "armor": "leather_armor" }, "plan": "rogue", "unlock_cost": 0,
       "abilities": [ { "lvl": 1, "id": "backstab" }, { "lvl": 1, "id": "poison_blade" }, { "lvl": 2, "id": "smoke_bomb" }, { "lvl": 4, "id": "fan_of_knives" } ], "noncombat": [],
-      "subclasses": [ { "id": "assassin", "name": "Assassin", "desc": "Sneak attacks are devastating. Unlocks Assassinate.", "ability": "assassinate", "tag": "assassin" }, { "id": "duelist", "name": "Duelist", "desc": "Riposte: parry and punish. Unlocks Parry Stance.", "ability": "parry_stance", "tag": "parry" } ] },
+      "subclasses": [ { "id": "assassin", "name": "Assassin", "desc": "Sneak attacks are devastating. Unlocks Assassinate.", "ability": "assassinate", "tag": "assassin" }, { "id": "duelist", "name": "Duelist", "desc": "Parry one melee blow each round (+3 AC). Unlocks Parry Stance.", "ability": "parry_stance", "tag": "parry" } ] },
     { "id": "mage", "name": "Mage", "icon": "🔮", "color": "#4dabf7", "role": "Ranged spellcaster", "desc": "Fragile but lethal. Spells exploit the battlefield: fire ignites oil, lightning arcs through water.", "resource": { "type": "mana", "max": 8, "per_level": 3, "start": 99 }, "base": { "STR": 7, "VIT": 10, "AGI": 12, "CHA": 10, "INT": 16 }, "hp_base": 8, "hp_per_level": 4, "ac_bonus": 0, "cast_attr": "INT", "starting": { "weapon": "oak_staff", "armor": "cloth_robe" }, "plan": "mage", "unlock_cost": 0,
       "abilities": [ { "lvl": 1, "id": "firebolt" }, { "lvl": 1, "id": "frost_ray" }, { "lvl": 2, "id": "arcane_shield" }, { "lvl": 3, "id": "entangle" }, { "lvl": 4, "id": "fireball" } ], "noncombat": [ { "lvl": 1, "id": "detect_magic" }, { "lvl": 2, "id": "charm_person" }, { "lvl": 3, "id": "knock" } ],
       "subclasses": [ { "id": "pyromancer", "name": "Pyromancer", "desc": "Fire spells burn longer. Unlocks Inferno.", "ability": "inferno", "tag": "pyromancer" }, { "id": "cryomancer", "name": "Cryomancer", "desc": "Cold spells freeze. Unlocks Deep Freeze.", "ability": "deep_freeze", "tag": "cryomancer" } ] },
@@ -23,17 +23,17 @@
     { "id": "critical_eye", "name": "Critical Eye", "desc": "Critical hits on a natural 19-20.", "tag": "crit_19" },
     { "id": "bulwark", "name": "Bulwark", "desc": "+1 AC and you may Parry once per round (reaction).", "tag": "parry", "ac": 1 },
     { "id": "bleeder", "name": "Open Wounds", "desc": "Slashing and piercing hits have a 35% chance to cause Bleeding.", "tag": "bleeder" },
-    { "id": "two_hander", "name": "Heavy Hitter", "desc": "Two-handed weapons deal +3 damage and reroll damage 1s.", "tag": "heavy" },
-    { "id": "sharpshooter", "name": "Sharpshooter", "desc": "Ranged weapon attacks add +1d4 damage.", "tag": "sharpshooter" },
+    { "id": "two_hander", "needs": "melee_str", "name": "Heavy Hitter", "desc": "Two-handed weapons deal +3 damage and reroll damage 1s.", "tag": "heavy" },
+    { "id": "sharpshooter", "needs": "ranged", "name": "Sharpshooter", "desc": "Ranged weapon attacks add +1d4 damage.", "tag": "sharpshooter" },
     { "id": "vampiric", "name": "Bloodthirst", "desc": "Heal 10% of all damage you deal.", "tag": "lifesteal_10" },
-    { "id": "protector", "name": "Protector", "desc": "When an ally is hit, use your reaction to reduce the damage by 1d6.", "tag": "protector" },
+    { "id": "protector", "name": "Protector", "needs": "party", "desc": "When an ally is hit, use your reaction to reduce the damage by 1d6.", "tag": "protector" },
     { "id": "lucky", "name": "Lucky", "desc": "Once per battle, reroll a missed attack that was within 3 of hitting.", "tag": "lucky" },
     { "id": "second_wind", "name": "Second Wind", "desc": "Bonus action, once per battle: heal 1d10 + level.", "tag": "second_wind" },
     { "id": "shield_master", "name": "Shield Master", "desc": "Defend grants +3 extra AC and Shove becomes a bonus action.", "tag": "shield_master" },
-    { "id": "alchemist", "name": "Alchemist", "desc": "Potions heal 50% more and cost no bonus action.", "tag": "alchemist" },
-    { "id": "arcane_surge", "name": "Arcane Surge", "desc": "Spell damage +3 and spells critical on 19-20.", "tag": "arcane_surge" },
+    { "id": "alchemist", "name": "Alchemist", "desc": "Healing potions heal 50% more and cost no bonus action.", "tag": "alchemist" },
+    { "id": "arcane_surge", "needs": "caster", "name": "Arcane Surge", "desc": "Spell damage +3 and spells critical on 19-20.", "tag": "arcane_surge" },
     { "id": "iron_will", "name": "Iron Will", "desc": "Advantage on saving throws and +2 max HP per level.", "tag": "iron_will" },
     { "id": "silver_tongue", "name": "Silver Tongue", "desc": "+3 on Persuasion and Bargaining checks.", "tag": "silver_tongue" },
-    { "id": "light_fingers", "name": "Light Fingers", "desc": "+3 on theft checks; failures are less noticed.", "tag": "light_fingers" }
+    { "id": "light_fingers", "name": "Light Fingers", "desc": "+3 on every theft check.", "tag": "light_fingers" }
   ]
 }

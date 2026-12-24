@@ -27,7 +27,7 @@ export function createDungeon(S: GameState, o: { id: string; name: string; regio
       nodes.push({ id: idOf(l, i), layer: l, row: i, type, x: l / (layers - 1), y: (i + 1) / (rows[l] + 1), next: [], done: l === 0, seed: r.int(1, 1e9), data: {} });
     }
   }
-  const need = (type: string, l: number) => { if (!nodes.some((n) => n.type === type)) { const c = nodes.find((n) => n.layer === l && !["boss", "entrance", "rest"].includes(n.type)); if (c) c.type = type; } };
+  const need = (type: string, l: number) => { if (!nodes.some((n) => n.type === type && (type !== "rest" || n.layer === l))) { const c = nodes.find((n) => n.layer === l && !["boss", "entrance", "rest"].includes(n.type)); if (c) c.type = type; } };
   need("rest", 5); need("treasure", 3); need("lore", 2);
   if (HUMAN_FACTIONS.includes(t.faction)) need("prisoner", 4);
   // edges

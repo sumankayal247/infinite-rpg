@@ -14,21 +14,24 @@ export interface LogLine { id: number; text: string; cls: string; gm?: boolean }
 export interface EventOpt { id: string; label: string; sub?: string; disabled?: boolean }
 export interface EventState {
   title: string; desc: string; icon: string; options: EventOpt[]; stage: "choose" | "result"; result: string[]; narrative: string;
-  freeform: boolean; thinking: boolean; success?: boolean; onDone?: () => void; npc?: string;
+  freeform: boolean; thinking: boolean; success?: boolean; onDone?: () => void; npc?: string; hint?: string;
 }
 export interface ShopState { kind: "shop" | "smith" | "wander"; region: string; discount: number; surcharge: number; refuse: boolean; msg: string; tab: string; haggled: boolean; npc?: string }
 export interface Victory { xp: number; gold: number; items: string[]; levelUps: string[]; titles: string[]; text: string; novelty: number }
 export interface UIState {
   screen: "loading" | "menu" | "select" | "town" | "dungeon" | "combat" | "gameover";
   modal: string | null; paused: boolean; busy: boolean; log: LogLine[]; settings: Settings;
-  combat: { cs: CombatState; target: string | null; menu: null | "item" | "more" | "free" } | null;
+  combat: { cs: CombatState; target: string | null; menu: null | "item" | "more" | "free"; warned?: string } | null;
   event: EventState | null; dice: { roll: RollInfo; done: boolean } | null; toasts: { id: number; text: string; kind: string }[];
-  shop: ShopState | null; victory: Victory | null; panel: string; drawer: boolean; gameOver: { reason: string; heir: boolean; lines: string[] } | null;
-  ai: string; mapHint: string; pendingLevel: boolean; classPick: string; hallu: boolean; fast: boolean; loadingMsg: string; tavernTab: string; worldRegion: string;
+  shop: ShopState | null; victory: Victory | null; panel: string; drawer: boolean; gameOver: { reason: string; heir: boolean; lines: string[]; shards: number } | null;
+  mapSel: number; confirm: string;
+  /** HP as currently animated. Turns are resolved before they are played back, so real HP would spoil the outcome. */
+  shownHp: Record<string, number> | null;
+  ai: string; mapHint: string; pendingLevel: boolean; classPick: string; hallu: boolean; loadingMsg: string; tavernTab: string; worldRegion: string;
 }
 export const ui: UIState = {
   screen: "loading", modal: null, paused: false, busy: false, log: [], settings: defaultSettings(), combat: null, event: null, dice: null, toasts: [], shop: null, victory: null,
-  panel: "stats", drawer: false, gameOver: null, ai: "offline", mapHint: "", pendingLevel: false, classPick: "warrior", hallu: false, fast: false, loadingMsg: "Loading data…", tavernTab: "quests", worldRegion: "greenwood",
+  panel: "stats", drawer: false, gameOver: null, ai: "offline", mapHint: "", pendingLevel: false, classPick: "warrior", hallu: false, mapSel: 0, confirm: "", shownHp: null, loadingMsg: "Loading data…", tavernTab: "quests", worldRegion: "greenwood",
 };
 
 let rev = 0;
@@ -57,6 +60,9 @@ export function toast(text: string, kind = "info") {
   notify();
   setTimeout(() => { ui.toasts = ui.toasts.filter((t) => t.id !== id); notify(); }, 2600);
 }
+
+/** Animation multiplier for the chosen combat speed (1× / 2× / instant). */
+export const animScale = () => [1, 0.5, 0.12][(ui.settings.speed ?? 1) - 1] ?? 1;
 
 /** Bridge to the Phaser stage (assigned by scenes when ready). */
 export const stage: {

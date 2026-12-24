@@ -2,7 +2,7 @@
 // Shops, durability, repair, upgrades, market prices. Hardcoded math: the AI never touches gold.
 import { D } from "./data";
 import { clamp } from "./engine";
-import { hashStr, seeded } from "./rng";
+import { hashStr, seeded, type Rng } from "./rng";
 import { mkItem } from "./progression";
 import type { GameState, ItemInst } from "./types";
 
@@ -38,7 +38,14 @@ export function removeById(S: GameState, id: string, qty: number): boolean {
   for (const it of S.player.inventory.filter((i) => i.id === id)) { const t = Math.min(need, it.qty); removeItem(S, it.uid, t); need -= t; if (!need) break; }
   return true;
 }
-export const itemName = (i: ItemInst) => `${D.items[i.id]?.name ?? i.id}${i.up ? ` +${i.up}` : ""}`;
+export const itemName = (i: ItemInst) => `${i.affix ? D.rules.affixes[i.affix]?.name + " " : ""}${D.items[i.id]?.name ?? i.id}${i.up ? ` +${i.up}` : ""}`;
+/** Loot (never shop stock) can roll a magical affix. */
+export function rollAffix(i: ItemInst | null, tier: number, r: Rng, chance = 0.35) {
+  const def = i && D.items[i.id];
+  if (!i || i.affix || !def?.slot || def.unique || !r.chance(chance)) return;
+  const pool = Object.keys(D.rules.affixes).filter((k) => D.rules.affixes[k].tier <= Math.max(1, tier) && D.rules.affixes[k].slots.includes(def.slot));
+  if (pool.length) i.affix = r.pick(pool);
+}
 export function equipItem(S: GameState, uid: string): string {
   const it = S.player.inventory.find((i) => i.uid === uid);
   const def = it && D.items[it.id];
@@ -58,7 +65,7 @@ export function merchantDiscount(S: GameState, region: string) {
 }
 export function priceOf(S: GameState, itemId: string, mode: "buy" | "sell", region: string, discount = 0, inst?: ItemInst): number {
   const def = D.items[itemId];
-  const base = def.base_value * (1 + 0.5 * (inst?.up ?? 0));
+  const base = def.base_value * (1 + 0.5 * (inst?.up ?? 0)) + (inst?.affix ? 60 * D.rules.affixes[inst.affix].tier : 0);
   if (mode === "buy") return Math.max(1, Math.round(base * regionMod(S, region) * (1 - merchantDiscount(S, region)) * (1 - discount)));
   let v = base * D.rules.price.sell_ratio * (1 + merchantDiscount(S, region));
   if (inst && def.durability) v *= 0.5 + 0.5 * (inst.dur / def.durability);

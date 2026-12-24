@@ -4,7 +4,7 @@ export const ATTRS: Attr[] = ["STR", "VIT", "AGI", "CHA", "INT"];
 export type Attrs = Record<Attr, number>;
 export type Mode = "normal" | "advantage" | "disadvantage";
 
-export interface ItemInst { uid: string; id: string; qty: number; up: number; dur: number }
+export interface ItemInst { uid: string; id: string; qty: number; up: number; dur: number; affix?: string }
 export interface Character {
   name: string; classId: string; subclass: string | null; level: number; xp: number;
   attrs: Attrs; points: number; hp: number; res: number; feats: string[]; featPicks: number;
@@ -89,6 +89,8 @@ export interface GameState {
   director: { recent: string[]; counts: Record<string, number>; sinceQuiet: number; sinceCombat: number; scale: number };
   stats: { kills: number; crits: number; socialWins: number; steals: number; combats: number; rooms: number; cleared: number; bossKills: number; deaths: number; revives: number };
   counters: Record<string, number>; summary: string; settings: { death: string };
+  /** A battle in progress, saved every action so quitting never escapes it. */
+  fight?: { cs: any; target: string | null; biome: string; kind: string; nodeId?: string; won?: boolean };
 }
 
 export interface Meta {
@@ -98,4 +100,4 @@ export interface Meta {
   behavior: Record<string, number>;
 }
 
-export interface Settings { crt: boolean; textScale: number; typing: boolean; sound: boolean; music: boolean; ai: boolean; shake: boolean; border: string }
+export interface Settings { crt: boolean; textScale: number; typing: boolean; sound: boolean; music: boolean; ai: boolean; shake: boolean; border: string; speed: number; math: boolean }

@@ -16,6 +16,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const { unit } = await import("../src/game/combat");
   const { auditState } = await import("../src/game/validator");
   const { saveGame, loadGame } = await import("../src/game/save");
+  { const { getMeta } = await import("../src/game/telemetry"); getMeta().unlockedClasses = ["warrior", "mage", "rogue", "cleric", "ranger", "paladin"]; }
   for (const cls of ["warrior", "mage", "rogue", "cleric", "ranger", "paladin"]) {
     C.startNewGame(cls, "Bot", "normal");
     let S = getS();
@@ -23,6 +24,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const seen: any = {};
     while (steps++ < 3500 && ui.screen !== "gameover" && clears < 3) {
       S = getS();
+      ui.settings.speed = 3;
       if (ui.dice) { C.diceContinue(); await sleep(1); continue; }
       if (ui.modal === "victory") { C.victoryContinue(); await sleep(1); continue; }
       if (ui.modal === "resurrect") { await C.doResurrect(); continue; }

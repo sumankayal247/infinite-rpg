@@ -2,19 +2,26 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { D } from "@/game/data";
 import { getS, ui, notify } from "@/game/state";
-import { deriveStats, xpToNext } from "@/game/engine";
+import { deriveStats, xpToNext, diceAvg } from "@/game/engine";
 import { calendar } from "@/game/calendar";
 import { repLabel } from "@/game/reputation";
 import { itemName } from "@/game/economy";
 import { attitude } from "@/game/npc";
 import { doEquip, doUnequip, abandonQuest } from "@/game/town";
-import { useItemOutside } from "@/game/controller";
+import { useItemOutside, openBuild, canBuild } from "@/game/controller";
 import { pressureLabel, activeThreads } from "@/game/director";
 import { activeEvents } from "@/game/events";
 import { wantedIn } from "@/game/crime";
 import { ATTRS } from "@/game/types";
 
-const TABS: [string, string][] = [["stats", "Stats"], ["inv", "Pack"], ["quest", "Journal"], ["world", "World"], ["party", "Party"], ["rel", "Bonds"], ["fac", "Factions"], ["time", "Timeline"], ["dice", "Dice"], ["codex", "Codex"]];
+const TABS: [string, string][] = [["stats", "Hero"], ["inv", "Pack"], ["quest", "Journal"], ["world", "World"], ["party", "Party"], ["rel", "Bonds"], ["fac", "Factions"], ["time", "Timeline"], ["dice", "Dice"], ["codex", "Codex"]];
+/** Tabs appear once they have something to say. */
+function visibleTabs(S: any) {
+  const show: Record<string, boolean> = {
+    party: S.party.length > 0, rel: Object.values<any>(S.npcs).some((n) => n.known), fac: S.stats.combats >= 3, time: S.stats.combats >= 3, dice: S.dice.length > 0, codex: S.stats.rooms >= 3,
+  };
+  return TABS.filter(([k]) => show[k] !== false);
+}
 const Bar = ({ v, max, cls, label }: { v: number; max: number; cls: string; label?: string }) => (
   <div className={`bar ${cls}`} style={{ ["--w" as any]: `${Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100))}%` }}><i /><span>{label ?? `${Math.round(v)}/${Math.round(max)}`}</span></div>
 );
@@ -22,10 +29,11 @@ export { Bar };
 
 export function SidePanel() {
   const S: any = getS();
-  const tab = ui.panel;
+  const tabs = visibleTabs(S);
+  const tab = tabs.some(([k]) => k === ui.panel) ? ui.panel : "stats";
   return (
     <>
-      <div className="tabs">{TABS.map(([k, l]) => <button key={k} className="tab" data-on={tab === k ? 1 : 0} onClick={() => { ui.panel = k; notify(); }}>{l}</button>)}</div>
+      <div className="tabs">{tabs.map(([k, l]) => <button key={k} className="tab" data-on={tab === k ? 1 : 0} onClick={() => { ui.panel = k; notify(); }}>{l}</button>)}</div>
       <div className="pbody">
         {tab === "stats" && <Stats S={S} />}
         {tab === "inv" && <Inv S={S} />}
@@ -58,13 +66,22 @@ function Stats({ S }: { S: any }) {
       <div className="row"><span>Attack bonus</span><span>+{d.atk}</span></div><div className="row"><span>Weapon</span><span>{d.weapon.dice}{d.weapon.bonus >= 0 ? "+" : ""}{d.weapon.bonus} {d.weapon.dtype}</span></div>
       <div className="row"><span>Speed / Init</span><span>{d.speed} / {d.init >= 0 ? "+" : ""}{d.init}</span></div><div className="row"><span>Crit range</span><span>{d.critRange}-20</span></div>
       <h4>Gear</h4>
-      {(["weapon", "armor", "trinket"] as const).map((s) => { const it = p.inventory.find((i: any) => i.uid === p.equip[s]); const def = it && D.items[it.id]; return <div className="row" key={s}><span>{s}: {it ? itemName(it) : "—"}{def?.durability ? <span className={it.dur <= 0 ? "bad" : "dim"}> ({it.dur}/{def.durability})</span> : null}</span>{it && <button className="btn sm" onClick={() => doUnequip(s)}>×</button>}</div>; })}
+      {(["weapon", "armor", "trinket"] as const).map((s) => { const it = p.inventory.find((i: any) => i.uid === p.equip[s]); const def = it && D.items[it.id]; return <div className="row" key={s}><span>{s}: {it ? itemName(it) : "—"}{def?.durability ? <span className={it.dur <= 0 ? "bad" : "dim"}> ({it.dur}/{def.durability})</span> : null}</span>{it && <button className="btn sm quiet" aria-label={`Unequip ${s}`} onClick={() => doUnequip(s)}>×</button>}</div>; })}
       {p.wounds.length > 0 && <><h4>Wounds</h4>{p.wounds.map((w: string) => { const x = D.rules.wounds.find((q: any) => q.id === w); return <div key={w} className="bad">{x?.name}: {x?.desc}</div>; })}</>}
       {p.feats.length > 0 && <><h4>Feats</h4>{p.feats.map((f: string) => <div key={f}><span className="gold">{D.featMap[f].name}</span> <span className="dim">{D.featMap[f].desc}</span></div>)}</>}
       <h4>Resource</h4><div>{cls.resource.type}: {p.res}/{d.maxRes}</div>
-      <button className="btn sm alt" style={{ marginTop: 8 }} onClick={() => { ui.modal = "levelup"; notify(); }}>Build / Level-up</button>
+      <button className="btn sm alt" style={{ marginTop: 8 }} disabled={!canBuild()} onClick={openBuild}>Build / Level-up</button>
     </div>
   );
+}
+/** What changes if you equip this instead. */
+function Compare({ S, it }: { S: any; it: any }) {
+  const slot = D.items[it.id].slot;
+  const a = deriveStats(S.player), b = deriveStats({ ...S.player, equip: { ...S.player.equip, [slot]: it.uid } });
+  const dmg = (d: any) => diceAvg(d.weapon.dice) + d.weapon.bonus;
+  const parts = ([["damage", dmg(b) - dmg(a)], ["to hit", b.atk - a.atk], ["AC", b.ac - a.ac], ["HP", b.maxHp - a.maxHp]] as [string, number][]).filter(([, v]) => v);
+  if (!parts.length) return null;
+  return <span><br />{parts.map(([l, v]) => <span key={l} className={v > 0 ? "good" : "bad"}>{v > 0 ? "+" : ""}{+v.toFixed(1)} {l} </span>)}</span>;
 }
 function Inv({ S }: { S: any }) {
   const inCombat = ui.screen === "combat";
@@ -74,7 +91,7 @@ function Inv({ S }: { S: any }) {
       <div className="gold">Gold: {S.player.gold}g</div>
       {items.map((it: any) => { const def = D.items[it.id]; const eq = Object.values(S.player.equip).includes(it.uid); return (
         <div key={it.uid} className="row" style={{ alignItems: "flex-start" }}>
-          <span><span className={def.rarity === "rare" || def.rarity === "epic" ? "gold" : ""}>{itemName(it)}</span>{it.qty > 1 ? ` ×${it.qty}` : ""}{eq ? <span className="pill good">E</span> : null}<br /><span className="dim">{def.desc}{def.durability ? ` · ${it.dur}/${def.durability}` : ""}</span></span>
+          <span><span className={def.rarity === "rare" || def.rarity === "epic" ? "gold" : ""}>{itemName(it)}</span>{it.qty > 1 ? ` ×${it.qty}` : ""}{eq ? <span className="pill good">E</span> : null}{it.affix ? <span className="affix"><br />✧ {D.rules.affixes[it.affix]?.desc}</span> : null}{!eq && def.slot ? <Compare S={S} it={it} /> : null}<br /><span className="dim">{def.desc}{def.durability ? ` · ${it.dur}/${def.durability}` : ""}</span></span>
           <span>{def.slot && !eq && <button className="btn sm" onClick={() => doEquip(it.uid)}>Equip</button>}{def.type === "potion" && !inCombat && <button className="btn sm good" onClick={() => useItemOutside(it.uid)}>Use</button>}</span>
         </div>); })}
     </div>

@@ -4,15 +4,15 @@
 import Phaser from "phaser";
 import { ensureSprite, classSpec } from "./sprites";
 import { D } from "./data";
-import { ui, stage, getS, hasS } from "./state";
-import { chooseNode, setTarget } from "./controller";
-import { reachable } from "./dungeon";
+import { ui, stage, getS, hasS, animScale } from "./state";
+import { intentText } from "./combat";
+import { setTarget } from "./controller";
 import { sfx } from "./audio";
 
 const W = 960, H = 540;
 const BGS = ["title", "forest", "cave", "crypt", "frost", "ember"];
-const FONT = '"Courier New", ui-monospace, monospace';
-const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ui.fast ? ms * 0.55 : ms));
+const FONT = '"Pixelify Sans", ui-monospace, monospace';
+const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms * animScale()));
 const col = (h: string) => { h = h.length === 4 ? "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h; return parseInt(h.slice(1, 7), 16); };
 const ts = (size: number, color = "#fff", extra: any = {}) => ({ fontFamily: FONT, fontSize: size + "px", color, fontStyle: "bold", stroke: "#0a0412", strokeThickness: Math.max(2, size / 6), resolution: 2, ...extra });
 const DT: Record<string, string> = { fire: "#ff7b00", cold: "#7fdcff", lightning: "#ffe066", poison: "#7bd34a", necrotic: "#b04adf", holy: "#fff3a0", arcane: "#c77dff", slash: "#ffffff", pierce: "#ffffff", blunt: "#ffffff", physical: "#ffffff" };
@@ -103,134 +103,29 @@ class Backdrop extends Phaser.Scene {
   }
 }
 
+/** The dungeon map itself is DOM (components/DungeonMap.tsx); this scene is only its atmosphere. */
 class MapS extends Phaser.Scene {
-  d: any; nodes: any[] = []; sel = 0; reach: any[] = []; layer: any; token: any; sig = ""; hint: any; title: any; motes: any;
+  motes: any; bg = "forest";
   constructor() { super("map"); }
-  private resolveDungeon(dungeonId?: string) {
-    const S = getS();
-    const id = dungeonId ?? S?.loc?.dungeon ?? this.d?.id ?? "";
-    if (!id || !S?.dungeons?.[id]) return null;
-    return S.dungeons[id];
-  }
-  init(d: any) {
-    this.d = this.resolveDungeon(d?.dungeonId);
-    this.sel = 0;
-    if (this.layer) { this.clearLayer(); this.layer.destroy(); this.layer = null; }
-  }
   create() {
-    const currentDungeon = this.resolveDungeon();
-    if (!currentDungeon || !currentDungeon.nodes?.length) {
-      const fallbackBg = D.biomes[D.regionMap[getS()?.loc?.region ?? "greenwood"]?.biome ?? "forest"].bg;
-      addBg(this, fallbackBg, 0.5);
-      this.hint = this.add.text(W / 2, H / 2, "Loading map…", ts(18, "#e8e1ff")).setOrigin(0.5).setDepth(10);
-      this.time.delayedCall(160, () => {
-        const retry = this.resolveDungeon();
-        if (this.sys?.isActive() && retry && retry.nodes?.length) {
-          this.d = retry;
-          this.scene.restart({ dungeonId: retry.id });
-        }
-      });
-      return;
-    }
-    this.d = currentDungeon;
-    const biome = D.biomes[this.d.biome];
-    addBg(this, biome.bg, 0.5);
+    const S = hasS() ? getS() : null;
+    const d = S?.dungeons?.[S.loc.dungeon ?? ""];
+    addBg(this, D.biomes[d?.biome ?? "forest"].bg, 0.6);
     this.motes = new Particles(this, 40);
-    this.title = this.add.text(24, 16, `${this.d.name}  ·  Lv ${this.d.level}  ·  ${D.factionMap[this.d.faction]?.name ?? ""}`, ts(18, "#ffd166")).setDepth(10);
-    this.hint = this.add.text(W / 2, H - 26, "", ts(15, "#e8e1ff")).setOrigin(0.5).setDepth(10);
-    stage.refresh = () => this.later();
-    stage.mapMove = (dir: number) => { if (!this.reach.length) return; this.sel = (this.sel + dir + this.reach.length) % this.reach.length; sfx("click"); this.draw(); };
-    stage.mapConfirm = () => { const n = this.reach[this.sel]; if (n) chooseNode(n.id); };
-    this.draw();
-  }
-  later() { this.time.delayedCall(0, () => { if (this.sys && this.sys.isActive()) this.draw(); }); }
-  clearLayer() {
-    if (!this.layer || !this.layer.list) return;
-    const kill = (o: any) => { this.tweens.killTweensOf(o); if (o.list) o.list.forEach(kill); };
-    this.layer.list.forEach(kill);
-    this.layer.removeAll(true);
-  }
-  draw() {
-    const liveDungeon = this.resolveDungeon(this.d?.id ?? getS()?.loc?.dungeon ?? undefined);
-    this.d = liveDungeon ?? this.d ?? null;
-    if (!this.d || !this.d.nodes?.length) {
-      if (this.hint) this.hint.setText("Loading map…");
-      this.time.delayedCall(80, () => {
-        const retry = this.resolveDungeon();
-        if (this.sys?.isActive() && retry && retry.nodes?.length) {
-          this.d = retry;
-          this.scene.restart({ dungeonId: retry.id });
-        }
-      });
-      return;
-    }
-    if (this.layer) { this.clearLayer(); this.layer.destroy(); }
-    this.layer = this.add.container(0, 0).setDepth(5);
-    const d = this.d;
-    this.reach = reachable(d);
-    if (this.sel >= this.reach.length) this.sel = 0;
-    const pos = (n: any) => ({ x: 90 + n.x * 780, y: 80 + n.y * 370 });
-    const g = this.add.graphics();
-    this.layer.add(g);
-    const byId: any = {}; d.nodes.forEach((n: any) => (byId[n.id] = n));
-    for (const n of d.nodes) {
-      if (n.hidden) continue;
-      for (const id of n.next) {
-        const m = byId[id]; if (!m || m.hidden) continue;
-        const a = pos(n), b = pos(m);
-        const lit = n.done || n.id === d.pos;
-        g.lineStyle(lit ? 4 : 2, lit ? 0xffd166 : 0x8a7ab8, lit ? 0.9 : 0.45);
-        g.lineBetween(a.x, a.y, b.x, b.y);
-      }
-    }
-    const cur = byId[d.pos];
-    d.nodes.forEach((n: any) => {
-      if (n.hidden) return;
-      const p = pos(n);
-      const rt = D.roomTypes[n.type];
-      const idx = this.reach.findIndex((r: any) => r.id === n.id);
-      const canGo = idx >= 0;
-      const color = col(rt.color);
-      const c = this.add.container(p.x, p.y);
-      const ring = this.add.circle(0, 0, 27, canGo ? 0xffffff : 0x000000, canGo ? 0.9 : 0.5);
-      const body = this.add.circle(0, 0, 23, n.done ? 0x2a2438 : color, n.done ? 0.9 : 1);
-      const ico = this.add.text(0, 0, n.done && n.type !== "entrance" ? "✔" : rt.icon, ts(22, n.done ? "#9a90b8" : "#fff")).setOrigin(0.5);
-      c.add([ring, body, ico]);
-      if (canGo) {
-        body.setInteractive({ useHandCursor: true });
-        body.on("pointerover", () => { if (this.sel !== idx) { this.sel = idx; this.later(); } });
-        body.on("pointerdown", () => chooseNode(n.id));
-        this.tweens.add({ targets: c, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-        if (idx === this.sel) {
-          const lab = this.add.text(0, 40, rt.label, ts(14, "#ffd166")).setOrigin(0.5);
-          const arr = this.add.text(0, -44, "▼", ts(18, "#ffd166")).setOrigin(0.5);
-          this.tweens.add({ targets: arr, y: -38, duration: 380, yoyo: true, repeat: -1 });
-          c.add([lab, arr]);
-          this.hint.setText(`${rt.label} — ↑/↓ choose · Enter go · tap a glowing room`);
-        }
-      }
-      this.layer.add(c);
-    });
-    if (cur) {
-      const p = pos(cur);
-      const S = getS(); const cls = D.classMap[S.player.classId];
-      const key = ensureSprite(this.textures, classSpec(cls.plan, cls.color));
-      const t = this.add.image(p.x - 30, p.y - 6, key).setOrigin(0.5, 1).setScale(1.5);
-      this.tweens.add({ targets: t, y: p.y - 12, duration: 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      this.layer.add(t);
-    }
-    if (!this.reach.length) this.hint.setText("Nothing ahead — retreat to town to regroup.");
   }
   update(t: number, dt: number) { if (Math.random() < 0.1) this.motes.burst(Math.random() * W, H, 0xffd9a0, 1, 30, { up: true, g: -15, life: 3, size: 2 }); this.motes.update(dt); }
 }
 
 class Combat extends Phaser.Scene {
-  views: any = {}; cs: any; particles: any; fl: any[] = []; fli = 0; arena: any; arrow: any; tmark: any; ground = 402; hallu: any; rollTxt: any; banner: any; biome = "forest";
+  views: any = {}; cs: any; particles: any; fl: any[] = []; fli = 0; arena: any; arrow: any; tmark: any; ground = 402; hzText: any[] = []; small = false; hallu: any; rollTxt: any; banner: any; biome = "forest";
   constructor() { super("combat"); }
-  init(d: any) { this.biome = d?.biome ?? "forest"; this.views = {}; this.fl = []; }
+  init(d: any) { this.biome = d?.biome ?? "forest"; this.views = {}; this.fl = []; this.fli = 0; this.hzText = []; }
   xFor(x: number) { return 120 + x * 90; }
   create() {
+    if (!ui.combat) return;
     const cs = ui.combat.cs; this.cs = cs;
+    this.small = window.innerWidth < 620 || window.innerHeight < 500; // phone: in-canvas text would be illegible, the target chips carry it
+    this.speed();
     addBg(this, D.biomes[this.biome].bg, 0.28);
     this.arena = this.add.graphics().setDepth(2);
     this.particles = new Particles(this, 200);
@@ -248,6 +143,7 @@ class Combat extends Phaser.Scene {
     stage.playEvent = (ev: any) => this.play(ev);
     this.setMark(ui.combat.target);
   }
+  speed() { const k = 1 / animScale(); this.tweens.timeScale = k; this.time.timeScale = k; }
   drawArena() {
     const g = this.arena; g.clear();
     const gy = this.ground;
@@ -260,19 +156,23 @@ class Combat extends Phaser.Scene {
       g.fillStyle(c, 0.85); g.fillRect(this.xFor(a.surface.from) - 45, gy - 4, (a.surface.to - a.surface.from + 1) * 90, 10);
       g.fillStyle(0xffffff, 0.18); g.fillRect(this.xFor(a.surface.from) - 45, gy - 4, (a.surface.to - a.surface.from + 1) * 90, 2);
     }
+    this.hzText.forEach((t) => t.destroy()); this.hzText = [];
+    const label = (x: number, str: string, color: string) => this.hzText.push(this.add.text(x, gy + 34, str, ts(this.small ? 22 : 14, color)).setOrigin(0.5).setDepth(3));
+    if (a.surface) label(this.xFor((a.surface.from + a.surface.to) / 2), a.surface.type, "#cfe8ff");
     for (const h of a.hazards) {
       const c = col(h.color);
       const x0 = this.xFor(h.from) - 45, w = (h.to - h.from + 1) * 90;
       g.fillStyle(c, 0.28); g.fillRect(x0, gy - 34, w, 40);
       g.fillStyle(c, 0.85); g.fillRect(x0, gy - 4, w, 10);
       g.lineStyle(2, c, 1); g.strokeRect(x0, gy - 34, w, 40);
+      label(x0 + w / 2 + 0, `${this.small ? "" : "⚠ "}${h.type} ${h.dice}`, h.color);
     }
   }
   makeView(u: any, pop: boolean) {
     const ally = u.team === "player";
     const spec = u.kind === "player" || u.kind === "companion" ? classSpec(D.classMap[u.classId].plan, D.classMap[u.classId].color) : { body: u.body, pal: u.pal, hat: u.hat, wep: u.wep, theme: u.theme };
     const key = ensureSprite(this.textures, spec);
-    const sc = 3.2 * (u.size ?? 1);
+    const sc = (this.small ? 4.6 : 4) * (u.size ?? 1);
     const c = this.add.container(this.xFor(u.x), this.ground).setDepth(10 + u.x);
     const shadow = this.add.ellipse(0, 2, 70 * (u.size ?? 1), 12, 0x000000, 0.45);
     const img = this.add.image(0, 0, key).setOrigin(0.5, 1).setScale(sc);
@@ -280,10 +180,11 @@ class Combat extends Phaser.Scene {
     const fly = u.flying ? -30 : 0;
     img.y = fly;
     const bar = this.add.graphics();
-    const name = this.add.text(0, -sc * 32 + fly - 28, u.name, ts(11, ally ? "#9be8ff" : "#ffc2c2")).setOrigin(0.5);
+    const name = this.add.text(0, -sc * 32 + fly - 28, u.name, ts(this.small ? 22 : 14, ally ? "#9be8ff" : "#ffc2c2")).setOrigin(0.5);
     const conds = this.add.text(0, -sc * 32 + fly - 44, "", ts(14)).setOrigin(0.5);
-    c.add([shadow, img, bar, name, conds]);
-    const v = { u, c, img, bar, name, conds, key, sc, fly, hp: u.hp, shown: u.hp, max: u.maxHp, set: new Set<string>(), dead: u.dead, downed: u.downed, x: u.x, top: -sc * 32 + fly };
+    const plan = this.add.text(0, -sc * 32 + fly - 60, "", ts(14, "#ffb4a2")).setOrigin(0.5);
+    c.add([shadow, img, bar, name, conds, plan]);
+    const v: any = { u, plan, c, img, bar, name, conds, key, sc, fly, hp: u.hp, shown: u.hp, max: u.maxHp, set: new Set<string>(), dead: u.dead, downed: u.downed, x: u.x, top: -sc * 32 + fly };
     this.views[u.id] = v;
     if (u.flying) this.tweens.add({ targets: img, y: fly - 6, duration: 700 + Math.random() * 300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     else this.tweens.add({ targets: img, scaleY: sc * 1.03, duration: 800 + Math.random() * 300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
@@ -292,12 +193,32 @@ class Combat extends Phaser.Scene {
     if (pop) { c.setScale(0.2); this.tweens.add({ targets: c, scale: 1, duration: 260, ease: "Back.easeOut" }); }
     for (const k of u.conds) v.set.add(k.id);
     this.condText(v);
+    this.arrange();
     return v;
+  }
+  /** Units may share a square: fan them out so nobody hides behind anybody. */
+  arrange() {
+    const at: any = {};
+    for (const v of Object.values<any>(this.views)) if (!v.dead) (at[v.x] ??= []).push(v);
+    for (const vs of Object.values<any[]>(at)) vs.forEach((v, i) => {
+      const n = vs.length;
+      v.dx = (i - (n - 1) / 2) * 40; v.lift = i * (this.small ? 26 : 18);
+      this.tweens.add({ targets: v.c, x: this.xFor(v.x) + v.dx, duration: 90 });
+      v.c.setDepth(10 + v.x + (v.u.id === ui.combat?.target ? 20 : i * 0.1));
+      this.labels(v);
+    });
+  }
+  labels(v: any) {
+    const top = v.top - (v.lift ?? 0), tgt = v.u.id === ui.combat?.target;
+    v.name.setY(top - 26).setVisible(!v.dead && (!this.small || tgt));
+    v.conds.setY(top - 44);
+    v.plan.setY(top - (v.set.size ? 62 : 44)).setText(this.small || v.dead ? "" : intentText(v.u));
+    this.bar(v);
   }
   bar(v: any) {
     const g = v.bar; g.clear();
     if (v.dead) return;
-    const w = 52, y = v.top - 10, r = Math.max(0, v.shown / v.max);
+    const w = 56, y = v.top - 10 - (v.lift ?? 0), r = Math.max(0, v.shown / v.max);
     g.fillStyle(0x000000, 0.8); g.fillRect(-w / 2 - 1, y - 1, w + 2, 8);
     g.fillStyle(r > 0.5 ? 0x4cd964 : r > 0.25 ? 0xffcc00 : 0xff3b30, 1); g.fillRect(-w / 2, y, w * r, 6);
     g.fillStyle(0xffffff, 0.25); g.fillRect(-w / 2, y, w * r, 2);
@@ -306,6 +227,7 @@ class Combat extends Phaser.Scene {
   setMark(id: string | null) {
     const v = id && this.views[id];
     this.tmark.setVisible(!!v && !v.dead);
+    for (const x of Object.values<any>(this.views)) { if (!x.dead) x.c.setDepth(10 + x.x + (x.u.id === id ? 20 : 0)); this.labels(x); }
   }
   shake(n = 1) { if (ui.settings.shake) this.cameras.main.shake(130 + n * 40, Math.min(0.025, 0.004 + n * 0.004)); }
   float(x: number, y: number, str: string, color = "#fff", size = 22) {
@@ -323,11 +245,13 @@ class Combat extends Phaser.Scene {
   }
   async play(ev: any) {
     const cs = this.cs;
-    if (!this.views) return;
+    if (!this.views || !this.cs || !this.sys?.isActive()) return;
+    this.speed();
+    if (ev.t === "act" || ev.t === "fx") { const p = this.views[ev.id ?? ev.src]; p?.plan?.setText(""); }
     const V = (id: string) => this.views[id];
     switch (ev.t) {
       case "round": this.banner.setText(`ROUND ${ev.n}`).setVisible(true).setAlpha(1); this.tweens.add({ targets: this.banner, alpha: 0, y: 70, duration: 700, onComplete: () => { this.banner.y = 90; this.banner.setVisible(false); } }); break;
-      case "turn": { const v = V(ev.id); if (v) { this.arrow.setVisible(true).setData("id", ev.id); } break; }
+      case "turn": { const v = V(ev.id); if (v) { this.labels(v); this.arrow.setVisible(true).setData("id", ev.id); } break; }
       case "roll": {
         const r = ev.roll; const v = V(ev.id);
         const txt = `${r.label}: ${r.nat}${r.mod >= 0 ? "+" : ""}${r.mod}=${r.total} vs ${r.dcLabel} ${r.dc}`;
@@ -357,7 +281,7 @@ class Combat extends Phaser.Scene {
         const melee = !ev.ranged && !ev.spell;
         if (melee) {
           const ox = a.c.x;
-          await new Promise<void>((res) => this.tweens.add({ targets: a.c, x: ox + dir * Math.min(48, Math.abs(d.c.x - ox) - 30 > 0 ? 48 : 18), duration: ui.fast ? 50 : 90, yoyo: true, ease: "Quad.easeOut", onComplete: () => res() }));
+          await new Promise<void>((res) => this.tweens.add({ targets: a.c, x: ox + dir * Math.min(48, Math.abs(d.c.x - ox) - 30 > 0 ? 48 : 18), duration: 90, yoyo: true, ease: "Quad.easeOut", onComplete: () => res() }));
         } else {
           const c = col(ev.color ?? "#ffe9a0");
           const p = this.add.circle(a.c.x + dir * 26, a.c.y + a.top * 0.55, ev.spell ? 9 : 4, c, 1).setDepth(55);
@@ -388,7 +312,7 @@ class Combat extends Phaser.Scene {
         const v = V(ev.id); if (!v) break;
         v.x = ev.to;
         await new Promise<void>((res) => this.tweens.add({ targets: v.c, x: this.xFor(ev.to), duration: ev.forced ? 150 : 170, ease: ev.forced ? "Back.easeOut" : "Quad.easeInOut", onComplete: () => res() }));
-        v.c.setDepth(10 + ev.to);
+        this.arrange();
         this.particles.burst(v.c.x, v.c.y, 0xb9a98a, 5, 60, { g: 100, life: 0.3, size: 2 });
         break;
       }
@@ -399,7 +323,7 @@ class Combat extends Phaser.Scene {
         this.particles.burst(v.c.x, v.c.y + v.top * 0.5, col(v.u.pal?.[0] ?? "#ffffff"), 18, 200);
         sfx(v.u.team === "enemy" ? "death" : "death"); this.shake(3);
         this.tweens.add({ targets: v.c, alpha: 0, scaleY: 0.2, y: this.ground + 8, duration: 420, delay: 80 });
-        v.name.setVisible(false);
+        v.name.setVisible(false); v.plan.setText(""); this.arrange();
         this.setMark(ui.combat?.target ?? null);
         await delay(260);
         break;
@@ -417,6 +341,7 @@ class Combat extends Phaser.Scene {
   update(t: number, dt: number) {
     this.particles.update(dt);
     const cs = this.cs;
+    if (!cs) return;
     if (this.arrow.visible) {
       const id = this.arrow.getData("id"); const v = this.views[id];
       if (v && !v.dead) { this.arrow.setPosition(v.c.x, v.c.y + v.top - 54 + Math.sin(t / 160) * 4); } else this.arrow.setVisible(false);
@@ -453,17 +378,11 @@ export function createGame(parent: HTMLElement) {
     pending = { name, data };
     stage.playEvent = async () => {};
     stage.refresh = () => {};
+    stage.selectTarget = () => {};
     if (!booted) return;
-    const tryStart = (attempt = 0) => {
+    const tryStart = () => {
       try {
         const mgr = game.scene;
-        const target = pending.data?.dungeonId ?? data?.dungeonId ?? null;
-        if (name === "map" && target && !(getS()?.dungeons?.[target])) {
-          if (attempt < 8) {
-            setTimeout(() => tryStart(attempt + 1), 60);
-            return;
-          }
-        }
         for (const k of ["backdrop", "map", "combat"]) if (mgr.isActive(k) || mgr.isPaused(k) || mgr.isSleeping(k)) mgr.stop(k);
         mgr.start(pending.name, pending.data);
       } catch {
