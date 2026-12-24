@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { D } from "@/game/data";
 import { getS, ui, notify } from "@/game/state";
-import { reachable } from "@/game/dungeon";
+import { reachable, questRooms, missedRooms } from "@/game/dungeon";
 import * as C from "@/game/controller";
 
 const TALL = "(max-aspect-ratio: 1/1)";
@@ -27,12 +27,14 @@ export function DungeonMap() {
   const sel = reach[Math.min(ui.mapSel, reach.length - 1)];
   const pos = (n: any) => tall ? { x: 8 + n.y * 84, y: 92 - n.x * 84 } : { x: 6 + n.x * 88, y: 6 + n.y * 84 };
   const byId = Object.fromEntries(d.nodes.map((n) => [n.id, n]));
+  const wantedRooms = questRooms(S, d), missed = missedRooms(S, d);
+  const om = D.adv.omens[d.omen ?? ""];
   const known = d.knowledge.filter((k) => k.found);
   const allies = S.party.filter((p) => p.status === "active").length;
   const risky = sel && (sel.type === "boss" || sel.type === "elite") && (S.player.level <= d.level && allies === 0 || S.player.hp < 0.6 * Math.max(1, C.heroMaxHp()));
   return (
     <div className="map">
-      <div className="map-head"><b className="gold">{d.name}</b> <span className="dim">Lv {d.level} · {D.factionMap[d.faction]?.name}</span></div>
+      <div className="map-head"><b className="gold">{d.name}</b> <span className="dim">Lv {d.level} · {D.factionMap[d.faction]?.name}</span>{om && <div className="omen">{om.icon} <b>{om.name}.</b> {om.desc}</div>}</div>
       <div className="map-field">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {d.nodes.filter((n) => !n.hidden).flatMap((n) => n.next.map((id) => byId[id]).filter((m) => m && !m.hidden).map((m) => {
@@ -47,7 +49,7 @@ export function DungeonMap() {
               style={{ left: `${p.x}%`, top: `${p.y}%`, ["--nc" as any]: rt.color }} aria-label={`${rt.label}${n.done ? ", explored" : go ? ", can enter" : ""}`}
               onPointerEnter={(e) => { if (go && e.pointerType === "mouse" && ui.mapSel !== i) { ui.mapSel = i; notify(); } }}
               onClick={() => { if (sel === n) void C.chooseNode(n.id); else { ui.mapSel = i; notify(); } }}>
-              <i>{here ? D.classMap[S.player.classId].icon : n.done ? "✔" : rt.icon}</i><span>{here ? "You" : rt.label}</span>
+              <i>{here ? D.classMap[S.player.classId].icon : n.done ? "✔" : rt.icon}</i><span>{here ? "You" : rt.label}</span>{!n.done && wantedRooms.includes(n.type) && <em className="qmark" title="A quest needs this room">!</em>}
             </button>
           );
         })}
@@ -59,6 +61,7 @@ export function DungeonMap() {
         </div>
         <div className="map-btns">
           {sel && <button className="btn" disabled={ui.busy} onClick={() => C.chooseNode(sel.id)}><span className="kbd">↵</span>Enter</button>}
+          {missed.length > 0 && <button className="btn good" disabled={ui.busy} onClick={C.doubleBack}>↩ Go back for the {D.roomTypes[missed[0].type].label}</button>}
           <button className="btn quiet" disabled={ui.busy} onClick={C.retreat}><span className="kbd">R</span>Retreat</button>
         </div>
       </div>

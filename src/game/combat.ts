@@ -28,14 +28,22 @@ export interface Combatant {
   sig?: BossState;
   /** Scenery with HP: never acts, never blocks victory. `fuse` counts down to something. */
   object?: boolean; fuse?: number;
+  /** Extra damage from gear, relics and gifts; applies to weapons and spells alike. */
+  power: number;
+  mastery?: Record<string, string[]>;
+  /** Elite trait, e.g. "vampiric"; and the shield some of them carry. */
+  mod?: string; barrier?: number;
+  /** Once-per-battle tricks already spent. */
+  used: string[];
+  freePotion?: boolean;
 }
 export interface Hazard { from: number; to: number; type: string; dtype: string; dice: string; color: string; ttl?: number }
 export interface CombatState {
   round: number; order: string[]; idx: number; cur: string; units: Combatant[];
   arena: { len: number; biome: string; hazards: Hazard[]; surface: { type: string; from: number; to: number } | null; props: string[]; brazier: boolean; marks?: Mark[] };
-  over: null | "victory" | "defeat" | "fled"; boss: boolean; canFlee: boolean; know: string[]; label: string; uid: number; tricks?: Record<string, number>;
+  over: null | "victory" | "defeat" | "fled"; boss: boolean; canFlee: boolean; know: string[]; label: string; uid: number; tricks?: Record<string, number>; omen?: string;
 }
-export interface EnemySpec { id: string; level: number; elite?: boolean; name?: string; theme?: string; desc?: string; nemesisId?: string }
+export interface EnemySpec { id: string; level: number; elite?: boolean; name?: string; theme?: string; desc?: string; nemesisId?: string; mod?: string }
 export type CEvent = { t: string; [k: string]: any };
 export interface Action { type: string; target?: string; ability?: string; uid?: string; dx?: number; proposal?: any }
 
@@ -49,10 +57,37 @@ export const hasCond = (c: Combatant, id: string) => c.conds.some((x) => x.id ==
 const condSum = (c: Combatant, k: string) => c.conds.reduce((s, x) => s + (condDef(x.id)[k] ?? 0), 0);
 const condAny = (c: Combatant, k: string) => c.conds.some((x) => !!condDef(x.id)[k]);
 const tagsOf = (c: Combatant) => [...c.tags, ...c.conds.map((x) => condDef(x.id).tag).filter(Boolean)];
-export const acOf = (c: Combatant) => c.ac + condSum(c, "ac") + (c.defending ? 2 + (c.tags.includes("shield_master") ? 3 : 0) : 0);
+export const acOf = (c: Combatant) => c.ac + condSum(c, "ac") + (c.defending ? 2 + (c.tags.includes("shield_master") ? 3 : 0) : 0) + (c.tags.includes("crown") && c.hp < c.maxHp / 2 ? 4 : 0);
 const log = (ev: CEvent[], msg: string, cls = "") => ev.push({ t: "log", msg, cls });
 const hpPct = (c: Combatant) => c.hp / c.maxHp;
 const ELEM_IMMUNE: Record<string, string> = { burning: "fire", poisoned: "poison", frozen: "cold" };
+
+// ---------- Abilities as this unit knows them ----------
+const CANTRIPS = ["sacred_flame", "frost_ray", "firebolt", "heal"];
+/** The ability with this unit's level, masteries and relics applied. Enemies use the plain version. */
+export function abOf(c: Combatant, id: string): any {
+  const ab = D.abilities[id];
+  if (!ab || !c.classId) return ab;
+  const ms = c.mastery?.[id] ?? [];
+  const steps = CANTRIPS.includes(id) ? (c.level >= 11 ? 2 : c.level >= 5 ? 1 : 0) : 0;
+  const cheap = c.tags.includes("hymnal") && ab.cost > 1 ? 1 : 0;
+  if (!ms.length && !steps && !cheap) return ab;
+  const out = { ...ab, cost: Math.max(0, (ab.cost ?? 0) - cheap) };
+  const more = (e?: string) => {
+    if (!e) return e;
+    const { n, s, flat } = parseDice(e);
+    let k = n ? n + steps : 0;
+    if (ms.includes("power")) k = Math.ceil(k * 1.5);
+    return `${k}d${s}${flat ? (flat > 0 ? "+" : "") + flat : ""}`;
+  };
+  out.dice = more(ab.dice); out.sneak = more(ab.sneak);
+  if (ms.includes("power") && ab.kind === "weapon" && !parseDice(ab.dice ?? "0d0").n && !ab.sneak) out.dice = "1d8";
+  if (ms.includes("thrift")) { out.cost = Math.max(1, out.cost - (ab.cost > 3 ? 2 : 1)); if (ab.cooldown) out.cooldown = ab.cooldown - 1; }
+  const longer = (l?: any[]) => l?.map((s) => ({ ...s, dur: s.dur + 2 }));
+  if (ms.includes("lasting")) { out.status = longer(ab.status); out.self_status = longer(ab.self_status); }
+  if (ms.includes("sunder")) out.status = [...(ab.status ?? []), { id: "exposed", dur: 2 }];
+  return out;
+}
 
 // ---------- Build ----------
 function blank(): Combatant {
@@ -61,7 +96,7 @@ function blank(): Combatant {
     mods: { STR: 0, VIT: 0, AGI: 0, CHA: 0, INT: 0 }, castMod: 0, speed: 5, init: 0,
     wpn: { name: "", dice: "1d4", attr: "STR", dtype: "slash", range: 1, bonus: 0, two: false }, onhit: [], bleedOnHit: false, burnOnHit: false, lifesteal: 0, thorns: 0, regen: 0, save: 0, critRange: 20, tags: [],
     resist: [], vuln: [], immune: [], flying: false, boss: false, elite: false, perTurn: 1, abilities: [], ai: [], cd: {}, conds: [], x: 0, moveLeft: 0, actions: 1, bonus: true, reaction: true,
-    defending: false, disengaged: false, readied: false, helped: false, conc: null, downed: false, stable: false, dead: false, ds: { s: 0, f: 0 }, luckyUsed: false, windUsed: false, xp: 0, loot: "none", summons: 0, skip: false,
+    defending: false, disengaged: false, readied: false, helped: false, conc: null, downed: false, stable: false, dead: false, ds: { s: 0, f: 0 }, luckyUsed: false, windUsed: false, xp: 0, loot: "none", summons: 0, skip: false, power: 0, used: [],
   };
 }
 function fromChar(S: GameState | null, ch: any, id: string, kind: "player" | "companion", x: number, hp: number, res: number): Combatant {
@@ -72,16 +107,19 @@ function fromChar(S: GameState | null, ch: any, id: string, kind: "player" | "co
     id, name: ch.name, team: "player", control: kind === "player" ? "player" : "ai", kind, level: ch.level, classId: ch.classId, body: cls.plan, size: 1, pal: [cls.color],
     hp: Math.min(hp, d.maxHp), maxHp: d.maxHp, resType: cls.resource.type, maxRes: d.maxRes, res: clamp(res, 0, d.maxRes), ac: d.ac, atk: d.atk, prof: d.prof, mods: d.mods, castMod: d.castMod,
     speed: d.speed, init: d.init, wpn: { ...d.weapon }, onhit: d.onhit, bleedOnHit: d.bleedOnHit, burnOnHit: d.burnOnHit, lifesteal: d.lifesteal, thorns: d.thorns, regen: d.regen, save: d.save,
-    critRange: d.critRange, tags: d.tags, resist: d.resist, abilities: ch.abilities.slice(), x,
+    critRange: d.critRange, tags: d.tags, resist: d.resist, immune: d.immune, power: d.power, mastery: ch.mastery, flying: d.tags.includes("winged"), abilities: ch.abilities.slice(), x,
   });
   if (cls.resource.type === "rage") c.res = 0;
   if (S && kind === "player") { c.downed = ch.hp <= 0; }
   return c;
 }
-export function buildCombat(S: GameState, specs: EnemySpec[], opts: { biome: string; boss?: boolean; ambush?: boolean; know?: string[]; label?: string; canFlee?: boolean }): CombatState {
+export function buildCombat(S: GameState, specs: EnemySpec[], opts: { biome: string; boss?: boolean; ambush?: boolean; know?: string[]; label?: string; canFlee?: boolean; omen?: string }): CombatState {
   const r = rng();
   const units: Combatant[] = [];
-  const hero = fromChar(S, S.player, "hero", "player", 1, S.player.hp, S.player.res);
+  const omen = D.adv.omens?.[opts.omen ?? ""] ?? {};
+  // What companions bring to the hero's side counts only while they are standing there.
+  const bonds = S.party.filter((p) => p.status === "active" && p.perk).slice(0, 2).map((p) => ({ id: p.perk!, name: p.perk!, fx: D.adv.perks[p.perk!]?.hero ?? [], source: "bond" }));
+  const hero = fromChar(S, bonds.length ? { ...S.player, boons: [...S.player.boons, ...bonds] } : S.player, "hero", "player", 1, S.player.hp, S.player.res);
   units.push(hero);
   S.party.filter((p) => p.status === "active").slice(0, 2).forEach((p, i) => {
     const ch = companionChar(p);
@@ -96,7 +134,7 @@ export function buildCombat(S: GameState, specs: EnemySpec[], opts: { biome: str
     const c = blank();
     const abil = (def.abilities ?? []).map((a: any) => ({ ...a }));
     Object.assign(c, {
-      id: "e" + i, name: (sp.elite ? "Elite " : "") + (sp.name ?? def.name), team: "enemy", control: "ai", kind: "enemy", level: st.level, defId: def.id, body: def.body, pal: def.pal, size: def.size ?? 1,
+      id: "e" + i, name: (sp.mod ? D.adv.eliteMods[sp.mod].name + " " : sp.elite ? "Elite " : "") + (sp.name ?? def.name), team: "enemy", control: "ai", kind: "enemy", level: st.level, defId: def.id, body: def.body, pal: def.pal, size: def.size ?? 1,
       hat: def.hat, wep: def.wep, theme: sp.theme, desc: sp.desc ?? def.desc, hp: st.hp, maxHp: st.hp, ac: st.ac, atk: st.atk, prof: 0, speed: def.speed ?? 5,
       init: mod(def.attrs[2]), mods: { STR: mod(def.attrs[0]), VIT: mod(def.attrs[1]), AGI: mod(def.attrs[2]), CHA: mod(def.attrs[3]), INT: mod(def.attrs[4]) }, castMod: st.db,
       wpn: { name: def.name, dice: def.dmg, attr: "STR", dtype: def.dtype, range: def.range, bonus: st.db, two: false }, resist: (def.resist ?? []).slice(), vuln: (def.vuln ?? []).slice(), immune: (def.immune ?? []).slice(),
@@ -107,7 +145,7 @@ export function buildCombat(S: GameState, specs: EnemySpec[], opts: { biome: str
       if (hasKit(def.id)) c.sig = newBossState();
       const helpers = units.filter((u) => u.kind === "companion").length;
       const bs = D.rules.boss_scale;
-      c.maxHp = c.hp = Math.round(c.maxHp * (bs.hp[helpers] ?? 1) * (sp.level > bs.late_level ? bs.late_hp[helpers] ?? 1 : 1));
+      c.maxHp = c.hp = Math.round(c.maxHp * (bs.hp[helpers] ?? 1) * (1 + ((bs.late_hp[helpers] ?? 1) - 1) * clamp((sp.level - bs.late_level) / 5, 0, 1))); // eases in over five levels
       c.atk += bs.atk[helpers] ?? 0;
       if (sp.level <= bs.single_action_max_level && helpers < 2) c.perTurn = 1;
       else if (sp.level >= bs.extra_action_level && helpers === 2) c.perTurn++;
@@ -116,8 +154,12 @@ export function buildCombat(S: GameState, specs: EnemySpec[], opts: { biome: str
       if (k.startsWith("weak_")) { const t = k.slice(5); if (!c.immune.includes(t) && !c.vuln.includes(t)) c.vuln.push(t); }
       if (k === "boss_wounded" && c.boss) { c.hp = Math.round(c.hp * 0.8); }
     }
+    const tough = (omen.foeHp ?? 1) * (S.oaths.includes("dread") ? 1.2 : 1);
+    if (tough !== 1) c.maxHp = Math.round(c.maxHp * tough), c.hp = Math.round(c.hp * tough);
+    if (sp.mod) applyMod(c, sp.mod);
     units.push(c);
   });
+  if (omen.crit) for (const u of units) u.critRange = Math.min(u.critRange, omen.crit);
   const biome = D.biomes[opts.biome] ?? D.biomes.forest;
   const hz = biome.hazard;
   const hx = r.int(3, 6);
@@ -129,7 +171,8 @@ export function buildCombat(S: GameState, specs: EnemySpec[], opts: { biome: str
     const f = r.int(2, 5);
     arena.surface = { type: biome.surface, from: f, to: f + r.int(1, 2) };
   }
-  const cs: CombatState = { round: 0, order: [], idx: -1, cur: "", units, arena, over: null, boss: !!opts.boss, canFlee: opts.canFlee ?? !opts.boss, know, label: opts.label ?? "Battle", uid: 0 };
+  if (omen.surface) arena.surface = { type: omen.surface, from: 1, to: 7 };
+  const cs: CombatState = { round: 0, order: [], idx: -1, cur: "", units, arena, over: null, boss: !!opts.boss, canFlee: opts.canFlee ?? !opts.boss, know, label: opts.label ?? "Battle", uid: 0, omen: opts.omen };
   // initiative
   const rolled = units.map((u) => ({ u, v: r.d(20) + u.init + (u.kind === "enemy" ? 0 : 0) }));
   rolled.sort((a, b) => b.v - a.v || b.u.init - a.u.init);
@@ -139,7 +182,17 @@ export function buildCombat(S: GameState, specs: EnemySpec[], opts: { biome: str
     for (const e of units.filter((u) => u.team === "enemy")) e.conds.push({ id: "exposed", dur: 2 });
     hero.conds.push({ id: "hidden", dur: 2 });
   }
+  const call = (id: string, patch: Partial<Combatant>) => { const u = spawnSummon(cs, [], hero, id, patch); cs.order = [...cs.order.filter((q) => q !== u.id)]; cs.order.splice(cs.order.indexOf("hero") + 1, 0, u.id); hero.summons = 0; };
+  if (hero.tags.includes("horn")) call("goblin_guard", { name: "Loyal Guard", hp: 6 + 4 * hero.level, maxHp: 6 + 4 * hero.level, x: 2 });
+  if (hero.tags.includes("mirror")) { const hp = Math.max(6, Math.round(hero.maxHp * 0.35)); call("reflection", { name: `${hero.name}, Unlit`, hp, maxHp: hp, atk: hero.atk, ac: hero.ac - 2, wpn: { ...hero.wpn }, x: 2 }); }
   return cs;
+}
+
+function applyMod(c: Combatant, id: string) {
+  c.mod = id; c.elite = true; c.xp = Math.round(c.xp * 1.3);
+  if (id === "shielded") c.barrier = Math.round(c.maxHp * 0.4);
+  else if (id === "vampiric") c.lifesteal = 50;
+  else if (id === "swift") { c.perTurn = 2; c.speed += 2; c.maxHp = c.hp = Math.round(c.maxHp * 0.75); }
 }
 
 // ---------- Condition helpers ----------
@@ -169,7 +222,7 @@ const gainRes = (c: Combatant, n: number) => { c.res = clamp(c.res + n, 0, c.max
 
 /** Weaknesses stay unknown until you Search a foe or see one trigger. Knowledge persists for the campaign. */
 export const learnWeakness = (S: GameState, defId: string) => { S.codex["weak_" + defId] = D.enemies[defId]?.name ?? defId; };
-export const knowsWeakness = (S: GameState, u: Combatant, cs?: CombatState) => !!S.codex["weak_" + u.defId] || !!cs?.know.some((k) => k.startsWith("weak_"));
+export const knowsWeakness = (S: GameState, u: Combatant, cs?: CombatState) => !!S.codex["weak_" + u.defId] || studied(S, u.defId ?? "") > 0 || !!cs?.know.some((k) => k.startsWith("weak_"));
 
 // ---------- Damage ----------
 interface Part { amount: number; dtype: string }
@@ -182,6 +235,10 @@ export function dealDamage(S: GameState, cs: CombatState, ev: CEvent[], src: Com
   const notes: string[] = [];
   let allImmune = true;
   let mainType = parts[0]?.dtype ?? "physical";
+  if (src && parts[0]) {
+    const extra = (cs.omen === "frenzied" ? 2 : 0) + (src.kind === "player" && tgt.defId ? studied(S, tgt.defId) : 0);
+    if (extra) parts = [{ ...parts[0], amount: parts[0].amount + extra }, ...parts.slice(1)];
+  }
   for (const p of parts) {
     const r = applyResist(Math.max(0, p.amount), p.dtype, tgt);
     if (r.note !== "immune") allImmune = false;
@@ -189,6 +246,12 @@ export function dealDamage(S: GameState, cs: CombatState, ev: CEvent[], src: Com
     total += r.amount;
   }
   if (!allImmune) total = Math.max(D.rules.min_damage_on_hit, total);
+  if (total > 0 && tgt.tags.includes("ice_heart") && tgt.used.filter((x) => x === "ice").length < 2) { tgt.used.push("ice"); total = Math.ceil(total / 2); log(ev, `  Ice closes over ${tgt.name}: half damage.`, "sys"); }
+  if (total > 0 && tgt.barrier) {
+    const soak = Math.min(tgt.barrier, total);
+    tgt.barrier -= soak; total -= soak;
+    log(ev, `  ${tgt.name}'s shield takes ${soak}${tgt.barrier ? ` (${tgt.barrier} left)` : " and shatters!"}`, "sys");
+  }
   if (tgt.sig) total = bossSoak(cs, ev, tgt, total, o, parts.map((p) => p.dtype));
   // Protector reaction
   if (total > 0 && src) {
@@ -232,6 +295,12 @@ export function dealDamage(S: GameState, cs: CombatState, ev: CEvent[], src: Com
   if (tgt.hp <= 0) {
     const over = total - before;
     if (tgt.sig && cheatDeath(S, cs, ev, tgt)) return total;
+    if (tgt.tags.includes("phylactery") && !tgt.used.includes("phyl")) {
+      tgt.used.push("phyl"); tgt.hp = Math.max(1, Math.round(tgt.maxHp * 0.25));
+      ev.push({ t: "heal", id: tgt.id, amount: tgt.hp });
+      log(ev, `The cracked phylactery flares, and ${tgt.name} refuses to fall!`, "good");
+      return total;
+    }
     if (tgt.team === "enemy" || tgt.kind === "summon" || over >= tgt.maxHp) kill(S, cs, ev, tgt, src);
     else {
       tgt.downed = true; tgt.stable = false; tgt.ds = { s: 0, f: 0 };
@@ -251,7 +320,18 @@ function kill(S: GameState, cs: CombatState, ev: CEvent[], tgt: Combatant, src: 
   ev.push({ t: "dead", id: tgt.id, by: src?.id });
   log(ev, `${tgt.name} ${tgt.object ? "is destroyed" : tgt.team === "enemy" ? "is slain" : "has died"}!`, tgt.team === "enemy" ? "good" : "bad");
   afterKill(cs, ev, tgt);
+  if (src && !src.dead && !tgt.object && src.team !== tgt.team) {
+    if (src.tags.includes("feast")) heal(cs, ev, src, Math.max(1, Math.round(src.maxHp * 0.12)));
+    if (src.tags.includes("pale_ring")) { gainRes(src, src.maxRes > 12 ? 4 : 1); log(ev, `The Pale Ring drinks. ${src.name} regains some ${src.resType}.`, "sys"); }
+  }
+  if (tgt.mod === "volatile") {
+    log(ev, `${tgt.name} bursts!`, "bad");
+    ev.push({ t: "boom", from: Math.max(0, tgt.x - 1), to: Math.min(8, tgt.x + 1), color: "#ff7b00" });
+    for (const u of cs.units.filter((q) => !q.dead && !q.downed && q !== tgt && Math.abs(q.x - tgt.x) <= 1)) dealDamage(S, cs, ev, null, u, [{ amount: rollDice(rng(), "2d6").total + tgt.level, dtype: "fire" }], { noEnv: true });
+  }
 }
+/** Extra damage against creatures you have killed often enough to know. */
+export const studied = (S: GameState, defId: string) => { const n = S.bestiary?.[defId] ?? 0; return n >= 30 ? 3 : n >= 15 ? 2 : n >= 5 ? 1 : 0; };
 export const healUnit = (...a: Parameters<typeof heal>) => heal(...a);
 function heal(cs: CombatState, ev: CEvent[], tgt: Combatant, amt: number, quiet = false) {
   if (tgt.dead || amt <= 0) return 0;
@@ -306,7 +386,7 @@ function moveActor(S: GameState, cs: CombatState, ev: CEvent[], c: Combatant, nx
   const from = c.x;
   nx = clamp(nx, 0, cs.arena.len - 1);
   const opps = opponents(cs, c);
-  if (!c.disengaged) {
+  if (!c.disengaged && !c.tags.includes("winged")) {
     for (const e of opps) {
       if (e.downed || e.dead || e.object || !e.reaction || hasCond(e, "stunned") || hasCond(e, "frozen") || e.wpn.range > 1) continue;
       if (Math.abs(e.x - from) <= 1 && Math.abs(e.x - nx) > 1) {
@@ -343,7 +423,7 @@ function approach(S: GameState, cs: CombatState, ev: CEvent[], c: Combatant, t: 
 // ---------- Attack resolution ----------
 function attackMode(cs: CombatState, atk: Combatant, def: Combatant, ranged: boolean, spell: boolean): Mode {
   const adv = condAny(atk, "adv_attack") || condAny(def, "adv_against") || atk.helped;
-  const dis = condAny(atk, "disadv_attack") || (ranged && !spell && opponents(cs, atk).some((o) => dist(o, atk) <= 1 && !o.downed && !o.object)) || (hasCond(def, "hidden") && def.team !== atk.team);
+  const dis = condAny(atk, "disadv_attack") || (cs.omen === "smoke" && ranged && dist(atk, def) > 4) || (ranged && !spell && opponents(cs, atk).some((o) => dist(o, atk) <= 1 && !o.downed && !o.object)) || (hasCond(def, "hidden") && def.team !== atk.team);
   return combineMode(adv, dis);
 }
 function rollAttack(cs: CombatState, ev: CEvent[], atk: Combatant, def: Combatant, bonus: number, o: { ranged: boolean; spell?: boolean; critRange?: number; label: string }): RollInfo {
@@ -371,6 +451,7 @@ export function attackPreview(cs: CombatState, c: Combatant, targetId: string | 
   let p = Math.max(0.05, Math.min(0.95, (21 - (acOf(t) - c.atk - condSum(c, "atk"))) / 20));
   if (mode === "advantage") p = 1 - (1 - p) ** 2; else if (mode === "disadvantage") p *= p;
   const flat = c.wpn.bonus + condSum(c, "dmg");
+  if (t.immune.includes(c.wpn.dtype) || t.immune.includes("physical") && ["slash", "pierce", "blunt"].includes(c.wpn.dtype)) return { hit: Math.round(p * 100), dmg: "immune!" };
   return { hit: Math.round(p * 100), dmg: `${c.wpn.dice}${flat ? (flat > 0 ? "+" : "") + flat : ""}` };
 }
 function diceStr(r: { total: number; rolls: number[]; flat: number; expr: string }) {
@@ -441,6 +522,12 @@ function strike(S: GameState, cs: CombatState, ev: CEvent[], atk: Combatant, def
     parts.push({ amount: e.total, dtype: atk.wpn.dtype });
     bits.push(`+${diceStr(e)}`);
   }
+  if (atk.tags.includes("opener") && !atk.used.includes("opener")) {
+    atk.used.push("opener");
+    const e = rollDice(rng(), "2d6", { crit });
+    parts.push({ amount: e.total + atk.level, dtype: atk.wpn.dtype });
+    bits.push(`+HOOK ${diceStr(e)}`);
+  }
   const mk = def.conds.find((k) => k.id === "marked" && k.src === atk.id);
   if (mk) {
     const e = rollDice(rng(), condDef("marked").marked, { crit });
@@ -456,6 +543,9 @@ function strike(S: GameState, cs: CombatState, ev: CEvent[], atk: Combatant, def
   if (!def.dead) {
     if (ab?.status) applyStatuses(S, cs, ev, atk, def, ab.status);
     if (atk.tags.includes("bleeder") && ["slash", "pierce"].includes(atk.wpn.dtype) && rng().chance(0.35)) addCond(cs, ev, def, "bleeding", 3, atk.id);
+    if (atk.tags.includes("webbing") && !def.object && rng().chance(def.boss ? 0.1 : 0.25)) addCond(cs, ev, def, "restrained", 1, atk.id);
+    if (atk.tags.includes("venom") && rng().chance(0.35)) addCond(cs, ev, def, "poisoned", 3, atk.id);
+    if (atk.mod === "hexer" && rng().chance(0.6)) addCond(cs, ev, def, "debuffed", 2, atk.id);
     if (atk.bleedOnHit && rng().chance(0.4)) addCond(cs, ev, def, "bleeding", 3, atk.id);
     if (atk.burnOnHit && rng().chance(0.3)) addCond(cs, ev, def, "burning", 2, atk.id);
     if (hasCond(def, "frozen") && dtype === "blunt") removeCond(ev, def, "frozen");
@@ -489,7 +579,7 @@ function applyStatuses(S: GameState, cs: CombatState, ev: CEvent[], src: Combata
 
 // ---------- Abilities ----------
 export function abilityStatus(cs: CombatState, c: Combatant, abId: string): { ok: boolean; why: string } {
-  const ab = D.abilities[abId];
+  const ab = abOf(c, abId);
   if (!ab) return { ok: false, why: "Unknown" };
   const bonus = ab.action === "bonus";
   if (bonus ? !c.bonus : c.actions <= 0) return { ok: false, why: bonus ? "No bonus action" : "No action left" };
@@ -510,7 +600,7 @@ function bestHeal(cs: CombatState, c: Combatant) {
 }
 
 function useAbility(S: GameState, cs: CombatState, ev: CEvent[], c: Combatant, abId: string, targetId?: string): boolean {
-  const ab = D.abilities[abId];
+  const ab = abOf(c, abId);
   const st = abilityStatus(cs, c, abId);
   if (!st.ok) { ev.push({ t: "deny", msg: st.why }); return false; }
   const isEnemyTarget = ab.target === "enemy" || ab.target === "enemies";
@@ -548,7 +638,7 @@ function useAbility(S: GameState, cs: CombatState, ev: CEvent[], c: Combatant, a
     const n = ab.multi ?? 1;
     for (const t of targets) for (let i = 0; i < n; i++) { if (!t.dead) strike(S, cs, ev, c, t, ab, { ranged: !!ab.ranged || c.wpn.range > 1 }); }
   } else if (casting) {
-    let dmgBonus = 0;
+    let dmgBonus = c.power;
     if (c.tags.includes("arcane_surge")) dmgBonus += 3;
     if (c.tags.includes("pyromancer") && ab.dtype === "fire") dmgBonus += 2;
     for (const t of targets) {
@@ -596,6 +686,7 @@ function useAbility(S: GameState, cs: CombatState, ev: CEvent[], c: Combatant, a
       log(ev, `${ab.name}: ${diceStr(dr)}+mods = ${amt}`, "roll");
       heal(cs, ev, t, Math.max(1, amt));
       if (c.tags.includes("lifeweaver")) addCond(cs, ev, t, "regen", 2);
+      if (c.mastery?.[abId]?.includes("cleansing")) { const k = t.conds.find((q) => condDef(q.id).bad); if (k) removeCond(ev, t, k.id); }
     }
   } else if (ab.kind === "buff") {
     const rec = ab.target === "allies" ? allies(cs, c) : [c];
@@ -610,6 +701,7 @@ function useAbility(S: GameState, cs: CombatState, ev: CEvent[], c: Combatant, a
     if (ab.conc) c.conc = abId;
   } else if (ab.kind === "summon") {
     spawnSummon(cs, ev, c, ab.summon);
+    if (c.mastery?.[abId]?.includes("pack") && c.summons < 2) spawnSummon(cs, ev, c, ab.summon);
   }
   return true;
 }
@@ -640,7 +732,7 @@ function useItem(S: GameState, cs: CombatState, ev: CEvent[], c: Combatant, uid:
   const inst = S.player.inventory.find((i) => i.uid === uid);
   const def = inst && D.items[inst.id];
   if (!inst || !def || def.type !== "potion") { ev.push({ t: "deny", msg: "Cannot use that" }); return false; }
-  const free = c.tags.includes("alchemist") && !!def.effect.heal;
+  const free = c.tags.includes("alchemist") && !!def.effect.heal && !c.freePotion;
   if (!free && !c.bonus) { ev.push({ t: "deny", msg: "No bonus action" }); return false; }
   const e = def.effect;
   let target: Combatant | undefined;
@@ -648,7 +740,7 @@ function useItem(S: GameState, cs: CombatState, ev: CEvent[], c: Combatant, uid:
     target = pickEnemyTarget(cs, c, targetId);
     if (!target || dist(c, target) > 6) { ev.push({ t: "deny", msg: "No target in range" }); return false; }
   }
-  if (!free) c.bonus = false;
+  if (free) c.freePotion = true; else c.bonus = false;
   consume(S, uid);
   ev.push({ t: "fx", kind: e.throw ? "fire" : "heal", src: c.id, dst: target?.id ?? c.id, color: e.throw ? "#ff7b00" : "#69db7c", name: def.name });
   log(ev, `${c.name} uses ${def.name}.`, "spell");
@@ -841,7 +933,7 @@ export function perform(S: GameState, cs: CombatState, c: Combatant, a: Action):
 
 // ---------- Turn flow ----------
 export function beginTurn(S: GameState, cs: CombatState, ev: CEvent[], c: Combatant) {
-  c.actions = c.perTurn; c.bonus = true; c.reaction = true; c.defending = false; c.disengaged = false; c.readied = false; c.skip = false;
+  c.actions = c.perTurn; c.bonus = true; c.reaction = true; c.defending = false; c.disengaged = false; c.readied = false; c.skip = false; c.freePotion = false;
   c.moveLeft = condAny(c, "nomove") ? 0 : Math.max(1, c.speed + condSum(c, "speed"));
   for (const k of Object.keys(c.cd)) if (c.cd[k] > 0) c.cd[k]--;
   ev.push({ t: "turn", id: c.id });
@@ -866,11 +958,18 @@ export function beginTurn(S: GameState, cs: CombatState, ev: CEvent[], c: Combat
     if (d.skip) c.skip = true;
   }
   if (c.dead) return;
+  if (c.mod === "bannerman" && !c.skip) for (const u of allies(cs, c)) if (u !== c && !u.object) addCond(cs, ev, u, "buffed", 1, c.id);
+  if (c.tags.includes("hymn") && !c.downed && cs.round % 3 === 0) {
+    const n = rollDice(rng(), "1d10").total + c.level;
+    log(ev, `The third verse sounds. Every foe takes ${n} necrotic.`, "spell");
+    ev.push({ t: "fx", kind: "spell", src: c.id, color: "#d8b0f0", name: "Third Verse" });
+    for (const u of opponents(cs, c)) dealDamage(S, cs, ev, c, u, [{ amount: n, dtype: "necrotic" }], { noEnv: true });
+  }
   if (!c.downed) hazardTick(S, cs, ev, c);
   if (c.downed && !c.stable && !c.dead) {
     const r = rng().d(20);
     ev.push({ t: "dsave", id: c.id, roll: r });
-    if (r === 20) { c.downed = false; c.hp = 1; c.ds = { s: 0, f: 0 }; ev.push({ t: "revive", id: c.id }); log(ev, `${c.name} rolls a natural 20 and surges back to their feet with 1 HP!`, "good"); S.stats.revives += c.kind === "player" ? 1 : 0; }
+    if (r === 20) { c.downed = false; c.hp = 1; c.ds = { s: 0, f: 0 }; ev.push({ t: "revive", id: c.id }); log(ev, `${c.name} rolls a natural 20 and surges back to their feet with 1 HP!`, "good"); }
     else {
       if (r === 1) c.ds.f += 2; else if (r >= D.rules.death_save_dc) c.ds.s++; else c.ds.f++;
       log(ev, `${c.name} death save: ${r} → successes ${c.ds.s}/3, failures ${Math.min(3, c.ds.f)}/3`, r >= 10 ? "good" : "bad");
@@ -920,6 +1019,7 @@ export function advance(S: GameState, cs: CombatState, ev: CEvent[] = [], startF
       const had = cs.arena.hazards.length;
       cs.arena.hazards = cs.arena.hazards.filter((h) => h.ttl === undefined || h.ttl > 0);
       if (cs.arena.hazards.length !== had) ev.push({ t: "hazard" });
+      if (cs.omen === "wild_magic" && cs.round > 1) surge(S, cs, ev);
     }
     const c = unit(cs, cs.order[cs.idx]);
     if (!c || c.dead) continue;
@@ -935,6 +1035,17 @@ export function advance(S: GameState, cs: CombatState, ev: CEvent[] = [], startF
     endTurn(cs, ev, c);
   }
   return ev;
+}
+/** Wild magic: something happens to somebody. */
+function surge(S: GameState, cs: CombatState, ev: CEvent[]) {
+  const r = rng(), u = r.pick(living(cs).filter((q) => !q.downed && !q.object));
+  if (!u) return;
+  const k = r.int(0, 4);
+  log(ev, `✦ Wild magic snaps at ${u.name}!`, "spell");
+  ev.push({ t: "fx", kind: "spell", src: u.id, color: "#ff8ae2", name: "Surge" });
+  if (k === 0) heal(cs, ev, u, rollDice(r, "1d8").total + u.level);
+  else if (k === 1) dealDamage(S, cs, ev, null, u, [{ amount: rollDice(r, "1d6").total + Math.ceil(u.level / 2), dtype: "arcane" }], { noEnv: true });
+  else addCond(cs, ev, u, ["buffed", "slowed", "fortified"][k - 2], 2);
 }
 export function endPlayerTurn(S: GameState, cs: CombatState): CEvent[] {
   const ev: CEvent[] = [];
@@ -1081,6 +1192,8 @@ export function improvise(S: GameState, cs: CombatState, c: Combatant, intent: s
       case "distract": addCond(cs, ev, t, "blinded", crit ? 3 : 2, c.id); break;
       case "deceive": addCond(cs, ev, t, "exposed", 2, c.id); break;
       case "search": addCond(cs, ev, t, "exposed", 2, c.id); break;
+      case "aid": { const u = bestHeal(cs, c); const dr = rollDice(rng(), crit ? "2d8" : "1d8"); heal(cs, ev, u, dr.total + Math.ceil(c.level / 2)); const k = u.conds.find((q) => q.id === "bleeding"); if (k) removeCond(ev, u, k.id); break; }
+      case "pray": addCond(cs, ev, c, "blessed", crit ? 4 : 3, c.id); break;
       case "climb": c.helped = true; addCond(cs, ev, c, "buffed", 2, c.id); log(ev, `${c.name} seizes the high ground!`, "good"); break;
       case "sneak": addCond(cs, ev, c, "hidden", 3); break;
       case "arcane": addCond(cs, ev, t, "debuffed", 3, c.id); break;

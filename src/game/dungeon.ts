@@ -30,6 +30,8 @@ export function createDungeon(S: GameState, o: { id: string; name: string; regio
   const need = (type: string, l: number) => { if (!nodes.some((n) => n.type === type && (type !== "rest" || n.layer === l))) { const c = nodes.find((n) => n.layer === l && !["boss", "entrance", "rest"].includes(n.type)); if (c) c.type = type; } };
   need("rest", 5); need("treasure", 3); need("lore", 2);
   if (HUMAN_FACTIONS.includes(t.faction)) need("prisoner", 4);
+  // Never send anyone to a boss without a single fight behind them.
+  if (!nodes.some((n) => n.layer < 4 && ["combat", "elite"].includes(n.type))) { const c = nodes.find((n) => n.layer === 1); if (c) c.type = "combat"; }
   // edges
   for (let l = 0; l < layers - 1; l++) {
     const a = nodes.filter((n) => n.layer === l), b = nodes.filter((n) => n.layer === l + 1);
@@ -52,8 +54,14 @@ export function createDungeon(S: GameState, o: { id: string; name: string; regio
     id: o.id, name: o.name, region: o.region, template: o.template, seed, biome: t.biome, theme: t.theme, faction: t.faction, boss: t.boss, level: o.level, nodes, pos: nodes[0].id,
     knowledge: know, cleared: false, clearedDay: -1, visits: 0, reoccupied: 0, discovered: false, destroyed: false, procedural: !!o.procedural,
   };
+  d.omen = rollOmen(d);
   S.dungeons[o.id] = d;
   return d;
+}
+/** What is strange about this place, if anything. Beginners' dungeons are strange enough. */
+export function rollOmen(d: Dungeon): string | undefined {
+  const r = seeded(hashStr(`${d.seed}:omen:${d.reoccupied}`));
+  return d.level < 2 || r.chance(0.3) ? undefined : r.pick(Object.keys(D.adv.omens));
 }
 export function initDungeons(S: GameState) {
   for (const reg of D.regions) reg.dungeons.forEach((dg: any, i: number) => createDungeon(S, { id: dg.id, name: dg.name, region: reg.id, template: dg.template, level: reg.level_min + i }));
@@ -67,6 +75,17 @@ export function reachable(d: Dungeon): DNode[] {
   else for (const id of cur.next) { const n = node(d, id); if (!n.hidden) out.push(n); }
   return out;
 }
+/** Rooms still ahead of the player from where they stand. */
+export function ahead(d: Dungeon): DNode[] {
+  const out: DNode[] = [], q = [node(d, d.pos)], seen = new Set([d.pos]);
+  while (q.length) { const n = q.shift()!; if (!n.done) out.push(n); for (const id of n.next) if (!seen.has(id)) { seen.add(id); q.push(node(d, id)); } }
+  return out;
+}
+/** An unvisited room of this kind that the player can still get to, or could by going back. */
+export const openRoom = (d: Dungeon, type: string) => d.nodes.find((n) => n.type === type && !n.done);
+/** Quest rooms the player has walked past. They may go back for these. */
+export const missedRooms = (S: GameState, d: Dungeon) => { const a = ahead(d); return d.nodes.filter((n) => !n.done && !a.includes(n) && questRooms(S, d).includes(n.type)); };
+export const questRooms = (S: GameState, d: Dungeon) => S.quests.filter((q) => q.dungeon === d.id && q.obj.room && q.outcome !== "ready" && ["ACCEPTED", "IN_PROGRESS"].includes(q.state)).map((q) => q.obj.room!);
 export function revealSecrets(d: Dungeon): boolean {
   const s = d.nodes.find((n) => n.hidden);
   if (s) { s.hidden = false; return true; }
@@ -78,13 +97,15 @@ export function reoccupy(S: GameState, d: Dungeon) {
   const nf = r.pick(facs);
   const tmplFor: Record<string, string[]> = { bandits: ["bandit_hideout"], goblins: ["goblin_warren"], cult: ["cult_sanctum"], wildlife: ["spider_den"] };
   const tm = D.templates[r.pick(tmplFor[nf])];
-  d.faction = nf; d.boss = tm.boss; d.theme = tm.theme; d.cleared = false; d.clearedDay = -1; d.reoccupied++;
+  const tid = Object.keys(D.templates).find((k) => D.templates[k] === tm)!;
+  d.template = tid; d.faction = nf; d.boss = tm.boss; d.theme = tm.theme; d.cleared = false; d.clearedDay = -1; d.reoccupied++;
+  d.omen = rollOmen(d);
   d.pos = d.nodes[0].id;
   for (const n of d.nodes) {
     if (["combat", "elite", "boss"].includes(n.type)) { n.done = false; n.data = { ...n.data, enemies: undefined, alert: false }; }
-    if (n.type === "boss") n.type = "elite";
   }
-  d.nodes[d.nodes.length - 1 < 0 ? 0 : 0].done = true;
+  d.nodes[0].done = true;
+  d.knowledge = tm.knowledge.map((k: any) => ({ text: k.text, effect: k.effect, found: false }));
   const msg = `${D.factionMap[nf].name} have moved into ${d.name}. The layout is familiar, the inhabitants are not.`;
   timeline(S, msg, "world"); record(S, "dungeon_reoccupied", { location: d.id, actor: nf, tags: ["world", "reoccupation"], direct: [msg] });
   if (S.world[d.region]) S.world[d.region].changes.push(msg);

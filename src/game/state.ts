@@ -23,15 +23,17 @@ export interface UIState {
   modal: string | null; paused: boolean; busy: boolean; log: LogLine[]; settings: Settings;
   combat: { cs: CombatState; target: string | null; menu: null | "item" | "more" | "free"; warned?: string } | null;
   event: EventState | null; dice: { roll: RollInfo; done: boolean } | null; toasts: { id: number; text: string; kind: string }[];
-  shop: ShopState | null; victory: Victory | null; panel: string; drawer: boolean; gameOver: { reason: string; heir: boolean; lines: string[]; shards: number } | null;
+  shop: ShopState | null; victory: Victory | null; panel: string; drawer: boolean; gameOver: { reason: string; heir: boolean; lines: string[]; shards: number; triumph?: boolean } | null;
   mapSel: number; confirm: string;
+  /** What the header shows while the dice are still rolling. The real result is already saved. */
+  frozen: { hp: number; res: number; gold: number; xp: number; level: number; hours: number } | null;
   /** HP as currently animated. Turns are resolved before they are played back, so real HP would spoil the outcome. */
   shownHp: Record<string, number> | null;
   ai: string; mapHint: string; pendingLevel: boolean; classPick: string; hallu: boolean; loadingMsg: string; tavernTab: string; worldRegion: string;
 }
 export const ui: UIState = {
   screen: "loading", modal: null, paused: false, busy: false, log: [], settings: defaultSettings(), combat: null, event: null, dice: null, toasts: [], shop: null, victory: null,
-  panel: "stats", drawer: false, gameOver: null, ai: "offline", mapHint: "", pendingLevel: false, classPick: "warrior", hallu: false, mapSel: 0, confirm: "", shownHp: null, loadingMsg: "Loading data…", tavernTab: "quests", worldRegion: "greenwood",
+  panel: "stats", drawer: false, gameOver: null, ai: "offline", mapHint: "", pendingLevel: false, classPick: "warrior", hallu: false, mapSel: 0, confirm: "", frozen: null, shownHp: null, loadingMsg: "Loading data…", tavernTab: "quests", worldRegion: "greenwood",
 };
 
 let rev = 0;
@@ -46,14 +48,23 @@ export function notify() {
 export const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const getRev = () => rev;
 
+/** While dice are in the air, news of the outcome waits its turn. */
+let held: (() => void)[] | null = null;
+export function holdNews(on: boolean) {
+  if (on) { held = held ?? []; return; }
+  const q = held; held = null;
+  q?.forEach((f) => f());
+}
 let lid = 1;
 export function pushLog(text: string, cls = "", gm = false) {
+  if (held) { held.push(() => pushLog(text, cls, gm)); return; }
   ui.log.push({ id: lid++, text, cls, gm });
   if (ui.log.length > 90) ui.log.splice(0, ui.log.length - 90); // prune stale chat nodes
   notify();
 }
 let tid = 1;
 export function toast(text: string, kind = "info") {
+  if (held) { held.push(() => toast(text, kind)); return; }
   const id = tid++;
   ui.toasts.push({ id, text, kind });
   if (ui.toasts.length > 4) ui.toasts.shift();

@@ -6,7 +6,7 @@ import type { GameState, Meta } from "./types";
 const KEY = "infinite_rpg_meta_v1";
 const defaults = (): Meta => ({
   runs: 0, bestLevel: 0, bestDays: 0, totalKills: 0, shards: 0, unlockedClasses: ["warrior", "rogue", "mage", "cleric"], achievements: [], markov: {}, classPicks: {}, errors: [], borders: ["classic"],
-  totals: { combats: 0, crits: 0, social: 0, steals: 0, cleared: 0, revives: 0, days: 0 }, behavior: {},
+  totals: { combats: 0, crits: 0, social: 0, steals: 0, cleared: 0, revives: 0, days: 0 }, behavior: {}, boons: {}, riftBest: 0, endings: [],
 });
 let meta: Meta = defaults();
 let loaded = false;
@@ -76,7 +76,7 @@ export function endRun(S: GameState) {
   m.totals.combats += S.stats.combats; m.totals.crits += S.stats.crits; m.totals.social += S.stats.socialWins; m.totals.steals += S.stats.steals;
   m.totals.cleared += S.stats.cleared; m.totals.revives += S.stats.revives; m.totals.days += Math.floor(S.hours / 24);
   m.classPicks[S.player.classId] = (m.classPicks[S.player.classId] ?? 0) + 1;
-  m.shards += Math.floor(S.player.level / 2) + S.stats.bossKills * 2;
+  m.shards += Math.round((Math.floor(S.player.level / 2) + S.stats.bossKills * 2) * (1 + 0.25 * S.oaths.length));
   saveMeta();
 }
 export function repetitionReport(S: GameState) {

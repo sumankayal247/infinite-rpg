@@ -2,7 +2,7 @@
 // Settlement services: shop (haggle/steal), blacksmith, inn, healer, shrine, tavern (quests/rumors/recruits), world travel.
 import { D } from "./data";
 import { getS, ui, notify, pushLog, toast, stage } from "./state";
-import { buyItem, sellItem, shopStock, repairItem, upgradeItem, equipItem, unequipSlot, addItem, tierCap } from "./economy";
+import { enchantItem, wanderStock, buyItem, sellItem, shopStock, repairItem, upgradeItem, equipItem, unequipSlot, addItem, tierCap } from "./economy";
 import { haggle, playerCheck, shopTheftDc } from "./skills";
 import { npcFor } from "./npc";
 import { addWanted, lawResponse, jail, payFine, fineAmount } from "./crime";
@@ -16,10 +16,12 @@ import { record, today } from "./campaign";
 import { stream } from "./rng";
 import { regionPath, travelDays, regionUnlocked } from "./map";
 import { sfx } from "./audio";
-import { rollModal, passTime, giveXp, goTown, autosave, narrateAsync, startFight, enterDungeon } from "./controller";
-import { shopClosed } from "./rooms";
+import { settleRoll, passTime, giveXp, goTown, autosave, narrateAsync, startFight, enterDungeon } from "./controller";
+import { afterWin, launchOwed, shopClosed } from "./rooms";
+import { buildHome, diceRoll, diceStart, diceTake, hearthRest, homeLevel, standing, toggleRelic } from "./perks";
+import { openScene, roadScene } from "./story";
+import { syncParty } from "./party";
 import { regionDungeons } from "./dungeon";
-import { composeEncounter } from "./encounter";
 import { reactToAction } from "./party";
 
 export function openShop(kind: "shop" | "smith" | "wander", region?: string) {
@@ -39,7 +41,7 @@ export function closeShop() {
   ui.modal = null; ui.shop = null; notify();
   if (getS().loc.kind === "dungeon") shopClosed();
 }
-export const shopInfo = () => { const S = getS(); return ui.shop ? { stock: shopStock(S, ui.shop.region).slice(0, ui.shop.kind === "wander" ? 6 : 40) } : { stock: [] as string[] }; };
+export const shopInfo = () => { const S = getS(); return ui.shop ? { stock: ui.shop.kind === "wander" ? wanderStock(S, ui.shop.region) : shopStock(S, ui.shop.region) } : { stock: [] as string[] }; };
 export function buy(id: string) {
   const S = getS(); const sh = ui.shop!;
   if (sh.refuse) { toast("The merchant refuses to trade with you."); return; }
@@ -60,11 +62,12 @@ export async function doHaggle(text: string) {
   const npc = sh.npc ? S.npcs[sh.npc] : null;
   ui.busy = true; notify();
   const h = haggle(S, npc, text);
-  await rollModal(h.roll);
+  await settleRoll(h.roll, () => {
+    S.flags.deals = { ...(S.flags.deals ?? {}), [sh.region + sh.kind]: { day: today(S), discount: h.discount, surcharge: h.surcharge, refuse: h.refuse } };
+    S.stats.socialWins += h.discount ? 1 : 0;
+  });
   sh.haggled = true; sh.discount = h.discount; sh.surcharge += h.surcharge; sh.refuse = h.refuse;
   sh.msg = h.refuse ? "The merchant throws up their hands: no deal today!" : h.discount ? `Success! A ${Math.round(h.discount * 100)}% discount.` : "The merchant isn't impressed. Prices rise slightly.";
-  S.flags.deals = { ...(S.flags.deals ?? {}), [sh.region + sh.kind]: { day: today(S), discount: h.discount, surcharge: h.surcharge, refuse: h.refuse } };
-  S.stats.socialWins += h.discount ? 1 : 0;
   ui.busy = false; autosave(); notify();
 }
 export async function stealFromShop(id: string) {
@@ -72,33 +75,49 @@ export async function stealFromShop(id: string) {
   const npc = sh.npc ? S.npcs[sh.npc] : null;
   const def = D.items[id];
   if (ui.busy) return;
+  if (triedToSteal(S, sh.region, id)) { toast("They're watching that one now. Try again tomorrow."); return; }
   ui.busy = true; notify();
   const roll = playerCheck(S, "Steal (AGI)", "AGI", shopTheftDc(S, def.tier, npc), { tag: "theft" });
-  await rollModal(roll);
-  if (roll.success) {
-    addItem(S, id, 1); S.stats.steals++; bump(S, { axis: "criminal", n: 3, region: sh.region, regionN: -2 });
-    sh.msg = `You pocket ${def.name} unnoticed!`; sfx("coin");
-    record(S, "stole_item", { targets: [id], tags: ["theft", "crime"], direct: [def.name] });
-    for (const m of reactToAction(S, "theft")) pushLog(m, "sys");
-    if (npc) { npc.memories.push("had an item stolen (unsolved)"); }
-  } else {
+  let msg = "", fight = false;
+  await settleRoll(roll, () => {
+    const t = S.flags.thefts?.day === today(S) ? S.flags.thefts.ids : [];
+    S.flags.thefts = { day: today(S), ids: [...t, sh.region + id] };
+    if (roll.success) {
+      addItem(S, id, 1); S.stats.steals++; bump(S, { axis: "criminal", n: 3, region: sh.region, regionN: -2 });
+      msg = `You pocket ${def.name} unnoticed!`;
+      record(S, "stole_item", { targets: [id], tags: ["theft", "crime"], direct: [def.name] });
+      for (const m of reactToAction(S, "theft")) pushLog(m, "sys");
+      if (npc) npc.memories.push("had an item stolen (unsolved)");
+      return;
+    }
     addWanted(S, sh.region, roll.fumble ? 2 : 1, "was caught stealing from a shopkeeper");
     if (npc) { npc.rel.trust = clamp(npc.rel.trust - 30, -100, 100); npc.rel.hostility = clamp(npc.rel.hostility + 25, -100, 100); npc.memories.push("caught the player stealing"); }
     const resp = S.loc.kind === "town" ? lawResponse(S, sh.region) : "fine";
-    if (resp === "fine") { const f = fineAmount(S, sh.region); const p = payFine(S, sh.region); sh.msg = `Caught! The guards fine you ${f}g (paid ${p.paid}g).`; }
-    else if (resp === "jail") { const j = jail(S, sh.region); passTime(j.days * 24); sh.msg = `Caught and jailed for ${j.days} days.`; }
-    else {
-      sh.msg = "Caught! Guards charge in!";
-      ui.busy = false; closeShop();
-      const d = regionDungeons(S, sh.region)[0];
-      const res = await startFight(d, null, "guards", "Town Guard");
-      void res; void composeEncounter;
-      if (ui.screen === "town") goTown();
-      return;
-    }
-    sfx("miss");
-  }
+    if (resp === "fine") { const f = fineAmount(S, sh.region); const p = payFine(S, sh.region); msg = `Caught! The guards fine you ${f}g (paid ${p.paid}g).`; }
+    else if (resp === "jail") { const j = jail(S, sh.region); passTime(j.days * 24); msg = `Caught and jailed for ${j.days} days.`; }
+    else { fight = true; S.owed = { label: "Town Guard" }; }
+  });
+  sh.msg = msg;
+  if (fight) { toast("Caught! Guards charge in!", "bad"); ui.busy = false; closeShop(); await launchOwed(); return; }
+  sfx(roll.success ? "coin" : "miss");
   ui.busy = false; autosave(); notify();
+}
+export const triedToSteal = (S: ReturnType<typeof getS>, region: string, id: string) => S.flags.thefts?.day === today(S) && S.flags.thefts.ids.includes(region + id);
+export function doEnchant(uid: string) { const r = enchantItem(getS(), uid, stream("loot")); ui.shop!.msg = r.msg; if (r.ok) { sfx("levelup"); stage.shake(2); } autosave(); notify(); }
+export function build(id: string) {
+  const S = getS();
+  if (!buildHome(S, id)) { toast("Not enough gold."); return; }
+  const h = D.adv.home[id]; pushLog(`🏠 ${h.name}: ${h.desc[homeLevel(S, id) - 1]}`, "good");
+  if (id === "yard") syncParty(S);
+  sfx("levelup"); autosave(); notify();
+}
+export function wearRelic(id: string) { const m = toggleRelic(getS(), id); if (m) toast(m); else sfx("click"); autosave(); notify(); }
+export function dicePlay(a: "start" | "roll" | "take") {
+  const S = getS();
+  if (a === "start") { if (diceStart(S)) { diceRoll(S); sfx("dice"); } else toast("Not now."); }
+  else if (a === "roll") sfx(diceRoll(S) === 1 ? "miss" : "dice");
+  else { const n = diceTake(S); if (n) { sfx("coin"); pushLog(`You walk away from the dice table with ${n} gold.`, "good"); } }
+  autosave(); notify();
 }
 export function doRepair(uid: string) { const r = repairItem(getS(), uid); ui.shop!.msg = r.msg; if (r.ok) sfx("coin"); autosave(); notify(); }
 export function doUpgrade(uid: string) { const r = upgradeItem(getS(), uid); ui.shop!.msg = r.msg; if (r.ok) { sfx("levelup"); stage.shake(2); } autosave(); notify(); }
@@ -106,7 +125,7 @@ export function doEquip(uid: string) { pushLog(equipItem(getS(), uid), "sys"); s
 export function doUnequip(slot: "weapon" | "armor" | "trinket") { unequipSlot(getS(), slot); notify(); }
 
 // ---------- town services ----------
-export const innPrice = () => { const S = getS(); return Math.round(D.rules.price.rest_inn * (1 + S.player.level * 0.3) * (S.world[S.loc.region].priceMod)); };
+export const innPrice = () => { const S = getS(); return homeLevel(S, "hearth") ? 0 : Math.round(D.rules.price.rest_inn * (1 + S.player.level * 0.3) * (S.world[S.loc.region].priceMod)); };
 export function inn() {
   const S = getS();
   if (ui.busy) return;
@@ -125,10 +144,10 @@ export function inn() {
   S.player.hp = m.maxHp; S.player.res = m.maxRes;
   for (const p of S.party) p.hp = 9999;
   S.player.wounds = S.player.wounds.filter((w) => w === "scarred");
-  passTime(10);
-  pushLog(`You sleep at the inn (${cost}g). HP and resources restored.`, "good");
+  passTime(10); hearthRest(S);
+  if (cost) pushLog(`You sleep at the inn (${cost}g). HP and resources restored.`, "good"); else pushLog("You sleep by your own fire. HP and resources restored.", "good");
   for (const l of campScene(S)) pushLog(l, "gm", true);
-  sfx("heal"); autosave(); notify();
+  sfx("heal"); goTown();
 }
 export function healer() {
   const S = getS();
@@ -181,7 +200,8 @@ export async function travelTo(id: string) {
   pushLog(`You set out for ${D.regionMap[id].name} (${days} day${days > 1 ? "s" : ""}).`, "sys");
   narrateAsync("travel", `Travel from ${D.regionMap[S.loc.region].name} to ${D.regionMap[id].name}`, {}, "travel");
   const r = stream("travel");
-  const ambush = r.chance(0.3);
+  const safe = standing(S, "bandits") || homeLevel(S, "tower") >= 3;
+  const ambush = !safe && r.chance(0.25);
   passTime(days * D.rules.hours.travel_per_region);
   S.loc = { kind: "town", region: id };
   S.world[id].unlocked = true;
@@ -189,15 +209,15 @@ export async function travelTo(id: string) {
   record(S, "travelled", { location: id, tags: ["travel"], direct: [`Arrived in ${D.regionMap[id].name}`] });
   if (ambush) {
     pushLog("⚠ Ambush on the road!", "bad");
-    const d = regionDungeons(S, id)[0] ?? regionDungeons(S, S.loc.region)[0];
-    await startFight(d, null, "combat", "Road Ambush");
-    if (ui.screen === "gameover") return;
-  } else if (r.chance(0.4)) {
-    const found = r.int(4, 14) + S.player.level * 2;
-    S.player.gold += found;
-    pushLog(`On the road you find a lost purse (${found}g) and a quiet campfire. A peaceful journey.`, "good");
+    const d = regionDungeons(S, id)[0];
+    if ((await startFight(d, null, "combat", "Road Ambush")) === "victory") await afterWin();
+    return;
   }
   ui.busy = false;
+  if (r.chance(0.7)) { openScene(roadScene(S)); autosave(); return; }
+  const found = r.int(4, 14) + S.player.level * 2;
+  S.player.gold += found;
+  pushLog(`On the road you find a lost purse (${found}g) and a quiet campfire. A peaceful journey.`, "good");
   goTown();
 }
 export { enterDungeon, tierCap, today, healWounds };

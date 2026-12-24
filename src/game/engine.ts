@@ -85,7 +85,7 @@ export function equipped(ch: Character, slot: "weapon" | "armor" | "trinket"): I
 export interface Derived {
   maxHp: number; ac: number; mods: Attrs; prof: number; atk: number; speed: number; init: number; maxRes: number;
   weapon: { name: string; dice: string; attr: Attr; dtype: string; range: number; two: boolean; bonus: number; broken: boolean; uid?: string };
-  resist: string[]; vuln: string[]; tags: string[]; regen: number; thorns: number; lifesteal: number; save: number; critRange: number;
+  resist: string[]; vuln: string[]; immune: string[]; power: number; tags: string[]; regen: number; thorns: number; lifesteal: number; save: number; critRange: number;
   onhit: { dice: string; dtype: string }[]; bleedOnHit: boolean; burnOnHit: boolean; check: number; castMod: number; castAttr: Attr;
 }
 export function attrMods(a: Attrs): Attrs {
@@ -108,11 +108,13 @@ export function deriveStats(ch: Character): Derived {
     if (sc) tags.push(sc.tag);
   }
   let hpBonus = 0, regen = 0, thorns = 0, lifesteal = 0, save = 0, critRange = D.rules.crit_range ?? 20;
-  const resist: string[] = [];
+  let atkUp = 0, acUp = 0, power = 0, speedUp = 0, initUp = 0, resUp = 0, checkUp = 0, hpPct = 0;
+  const resist: string[] = [], immune: string[] = [];
   const onhit: { dice: string; dtype: string }[] = [];
   let bleedOnHit = false, burnOnHit = false;
   const fx: string[] = [...(wd?.special_effects ?? []), ...(itemDef(a)?.special_effects ?? []), ...(itemDef(t)?.special_effects ?? []),
-    ...[w, a, t].flatMap((i) => (i?.affix ? D.rules.affixes[i.affix]?.effects ?? [] : []))];
+    ...[w, a, t].flatMap((i) => (i?.affix ? D.rules.affixes[i.affix]?.effects ?? [] : [])),
+    ...(ch.worn ?? []).flatMap((r) => D.adv.relics?.[r]?.fx ?? []), ...(ch.boons ?? []).flatMap((b) => b.fx)];
   for (const e of fx) {
     const [k, v] = [e.replace(/_\d+$/, ""), +(e.match(/_(\d+)$/)?.[1] ?? 0)];
     if (e === "fire_damage") onhit.push({ dice: "1d4", dtype: "fire" });
@@ -126,13 +128,26 @@ export function deriveStats(ch: Character): Derived {
     else if (k === "save") save += v;
     else if (k === "crit") critRange = Math.min(critRange, v);
     else if (k === "res") resist.push(e.slice(4));
+    else if (e.startsWith("res_")) resist.push(e.slice(4));
+    else if (e.startsWith("imm_")) immune.push(e.slice(4));
+    else if (e.startsWith("tag_")) tags.push(e.slice(4));
+    else if (e.startsWith("onhit_")) { const [, dice, dtype] = e.split("_"); onhit.push({ dice, dtype }); }
+    else if (k === "atk") atkUp += v;
+    else if (k === "ac") acUp += v;
+    else if (k === "power") power += v;
+    else if (k === "speed") speedUp += v;
+    else if (k === "maxres") resUp += v;
+    else if (k === "check") checkUp += v;
+    else if (k === "hpp") hpPct += v;
+    else if (k === "hpm") hpPct -= v;
+    else if (e === "agile") { speedUp += 1; initUp += 2; }
   }
   if (tags.includes("lifesteal_10")) lifesteal += 10;
   if (tags.includes("crit_19")) critRange = Math.min(critRange, 19);
   if (tags.includes("arcane_surge")) critRange = Math.min(critRange, 19);
   let acBonus = (cls.ac_bonus ?? 0);
   for (const f of ch.feats) acBonus += D.featMap[f]?.ac ?? 0;
-  let woundAtk = 0, woundAc = 0, woundHp = 0, woundInit = 0, woundSpeed = 0, check = 0;
+  let woundAtk = 0, woundAc = 0, woundHp = 0, woundInit = 0, woundSpeed = 0, check = checkUp;
   for (const wid of ch.wounds) {
     const x = D.rules.wounds.find((q: any) => q.id === wid);
     if (!x) continue;
@@ -145,17 +160,17 @@ export function deriveStats(ch: Character): Derived {
   const up = w?.up ?? 0;
   const wpn = {
     name: wd?.name ?? "Fists", dice: broken ? "1d4" : wbase.dice, attr, dtype: wbase.dtype, range: wbase.range ?? 1,
-    two: !!wbase.two_handed, bonus: mods[attr] + up + (tags.includes("heavy") && wbase.two_handed ? 3 : 0), broken, uid: w?.uid,
+    two: !!wbase.two_handed, bonus: mods[attr] + up + power + (tags.includes("heavy") && wbase.two_handed ? 3 : 0), broken, uid: w?.uid,
   };
-  const maxHp = Math.max(1, cls.hp_base + ch.level * (cls.hp_per_level + mods.VIT) + hpBonus + woundHp + (tags.includes("iron_will") ? 2 * ch.level : 0));
+  const maxHp = Math.max(1, Math.round((cls.hp_base + ch.level * (cls.hp_per_level + mods.VIT) + hpBonus + woundHp + (tags.includes("iron_will") ? 2 * ch.level : 0)) * (1 + hpPct / 100)));
   const ad = itemDef(a);
-  const ac = D.rules.base_ac + mods.AGI + (ad ? ad.ac + (a?.up ?? 0) : 0) + acBonus + woundAc;
+  const ac = D.rules.base_ac + mods.AGI + (ad ? ad.ac + (a?.up ?? 0) : 0) + acBonus + woundAc + acUp;
   const castAttr: Attr = cls.cast_attr;
   return {
-    maxHp, ac, mods, prof: p, atk: p + mods[attr] + (wd?.atk ?? 0) + up + woundAtk - (broken ? 2 : 0),
-    speed: D.rules.base_speed + woundSpeed, init: mods.AGI + woundInit,
-    maxRes: Math.floor(cls.resource.max + ch.level * cls.resource.per_level),
-    weapon: wpn, resist, vuln: [], tags, regen, thorns, lifesteal, save, critRange, onhit, bleedOnHit, burnOnHit, check,
+    maxHp, ac, mods, prof: p, atk: p + mods[attr] + (wd?.atk ?? 0) + up + woundAtk + atkUp - (broken ? 2 : 0),
+    speed: Math.max(1, D.rules.base_speed + woundSpeed + speedUp), init: mods.AGI + woundInit + initUp,
+    maxRes: Math.floor(cls.resource.max + ch.level * cls.resource.per_level) + resUp,
+    weapon: wpn, resist, immune, power, vuln: [], tags, regen, thorns, lifesteal, save, critRange, onhit, bleedOnHit, burnOnHit, check,
     castMod: mods[castAttr], castAttr,
   };
 }

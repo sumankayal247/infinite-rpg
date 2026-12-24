@@ -80,10 +80,10 @@ export function advance(S: GameState, hours: number): Tick {
   const news: { text: string; region: string }[] = [];
   const startDay = calendar(S.hours).dayAbs;
   S.hours += hours;
+  const endHours = S.hours;
   const endDay = calendar(S.hours).dayAbs;
   for (let d = startDay + 1; d <= Math.min(endDay, startDay + 40); d++) {
-    const fakeS = S;
-    void fakeS;
+    S.hours = d < endDay ? (d - 1) * 24 + 8 : endHours; // each day is judged on its own date
     news.push(...processEvents(S));
     crimeDecay(S); marketTick(S); spreadRumors(S); npcTick(S);
     for (const m of threadTick(S)) news.push({ text: m, region: S.loc.region });
@@ -98,6 +98,7 @@ export function advance(S: GameState, hours: number): Tick {
     }
     for (const c of S.party) if (c.status === "left" && c.trust < 25) c.trust = Math.min(30, c.trust + 0.2);
   }
+  S.hours = endHours;
   if (endDay > startDay) { if (endDay - startDay > 40) S.hours = (endDay - 1) * 24 + (S.hours % 24); S.stats.rooms += 0; checkInvariants(S); }
   void today;
   return { news };

@@ -8,7 +8,7 @@ import { bump } from "./reputation";
 import { applyRegionDelta, activeEvents, scheduleEvent } from "./events";
 import { cooldown, noteSignature, signature, surfaceThread } from "./director";
 import { countItem, removeById } from "./economy";
-import { regionDungeons } from "./dungeon";
+import { openRoom, regionDungeons } from "./dungeon";
 import type { GameState, Quest } from "./types";
 
 const fmt = (s: string, o: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(o[k] ?? k));
@@ -26,8 +26,8 @@ function makeQuest(S: GameState, region: string): Quest | null {
     if (evs.some((e) => e.participants[0] === d.faction)) w += 4; // emergent: world problem -> contract
     if (th?.link_dungeon === d.id) w += 4;
     c.push({ tid: "clear", target: d.id, w });
-    c.push({ tid: "scout", target: d.id, w: 1.5 });
-    if (["bandits", "goblins", "cult"].includes(d.faction)) c.push({ tid: "rescue", target: d.id, w: 1.5 });
+    if (openRoom(d, "lore")) c.push({ tid: "scout", target: d.id, w: 1.5 });
+    if (openRoom(d, "prisoner") && ["bandits", "goblins", "cult"].includes(d.faction)) c.push({ tid: "rescue", target: d.id, w: 1.5 });
   }
   const fams = [...new Set(ds.flatMap((d) => D.templates[d.template].families as string[]))];
   for (const f of fams) c.push({ tid: "bounty", target: f, w: (S.world[region].crime > 45 ? 3 : 1.2) });
@@ -113,13 +113,15 @@ export function turnIn(S: GameState, id: string, choice: "honor" | "ransom" = "h
   if (!q || q.outcome !== "ready") return { msgs: ["Not ready."], xp: 0 };
   if (q.obj.type === "gather" && !removeById(S, q.obj.item!, q.obj.count)) { gatherCheck(S); return { msgs: ["You no longer have the materials."], xp: 0 }; }
   let gold = q.reward.gold;
-  if (q.tid === "rescue" && choice === "ransom") { gold = Math.round(gold * 1.7); bump(S, { axis: "heroic", n: -6, faction: "wardens", factionN: -4 }); msgs.push("You took the ransom and left the prisoner to their fate."); }
+  const sold = q.tid === "rescue" && choice === "ransom";
+  if (sold) { gold = Math.round(gold * 1.7); bump(S, { axis: "heroic", n: -6, faction: "wardens", factionN: -4 }); msgs.push("You took the ransom and left the prisoner to their fate."); }
   else { bump(S, { axis: "heroic", n: 4 + Math.round(q.reward.rep / 3), region: q.region, regionN: q.reward.rep, faction: q.faction === "bandits" || q.faction === "goblins" ? "wardens" : q.faction, factionN: q.reward.rep }); }
   S.player.gold += gold;
   q.state = "SUCCEEDED"; q.resolved = today(S);
   msgs.push(`Quest complete: ${q.title}. +${gold}g, +${q.reward.xp} XP.`);
   const g = S.npcs[q.giver];
-  if (g) { adjust(g, { trust: 10, respect: 8, affection: 4 }); remember(g, `The player completed my quest: ${q.title}`); }
+  if (g && sold) { adjust(g, { trust: -25, respect: -10, hostility: 20 }); remember(g, `The player sold the captive I asked them to save`); }
+  else if (g) { adjust(g, { trust: 10, respect: 8, affection: 4 }); remember(g, `The player completed my quest: ${q.title}`); }
   applyRegionDelta(S, q.region, { prosperity: 4, stability: 3, danger: -4 });
   record(S, "completed_quest", { targets: [q.id], tags: ["quest", "success"], direct: msgs, future: ["Follow-up threads may appear"], fact: { text: `Completed quest "${q.title}"`, priority: "MAJOR" } });
   legend(S, `Completed: ${q.title}.`);
@@ -141,7 +143,7 @@ export function expireQuests(S: GameState): string[] {
   const now = today(S);
   for (const q of S.quests) {
     if (q.state === "OFFERED" && now > q.deadline) { q.state = "EXPIRED"; q.resolved = now; }
-    else if (isActive(q) && now > q.deadline) {
+    else if (isActive(q) && q.outcome !== "ready" && now > q.deadline) {
       q.state = "EXPIRED"; q.resolved = now; q.outcome = "expired";
       applyRegionDelta(S, q.region, { danger: 8, stability: -5, prosperity: -3 });
       bump(S, { faction: q.faction, factionN: -3, region: q.region, regionN: -3 });

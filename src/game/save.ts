@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Persistence: versioned campaign saves, migration, settings. Owns persistence only.
 import { exportRng, importRng } from "./rng";
+import { D } from "./data";
+import { settlePicks, MASTERY_LEVELS } from "./progression";
 import type { GameState, Settings } from "./types";
 
 export const SAVE_VERSION = 1;
@@ -51,6 +53,21 @@ export function migrate(raw: any): GameState | null {
   S.counters = S.counters ?? {};
   S.clues = S.clues ?? []; S.decisions = S.decisions ?? []; S.nemeses = S.nemeses ?? []; S.titles = S.titles ?? [];
   S.settings = S.settings ?? { death: "normal" };
+  S.bestiary = S.bestiary ?? {}; S.seeds = S.seeds ?? []; S.home = S.home ?? {}; S.oaths = S.oaths ?? [];
+  S.rift = S.rift ?? { floor: 0, best: 0, active: false, offer: null };
+  const p = S.player;
+  p.relics = p.relics ?? []; p.worn = p.worn ?? []; p.boons = p.boons ?? []; p.mastery = p.mastery ?? {};
+  if (p.masteryPicks === undefined) p.masteryPicks = MASTERY_LEVELS.filter((l) => l <= p.level).length;
+  if (D.loaded) {
+    settlePicks(p);
+    // Re-occupied dungeons used to lose their boss room, which left them impossible to clear.
+    for (const d of Object.values<any>(S.dungeons)) {
+      const last = Math.max(...d.nodes.map((n: any) => n.layer));
+      for (const n of d.nodes) if (n.layer === last && n.type !== "boss") { n.type = "boss"; if (!d.cleared) n.done = false; }
+      if (!D.templates[d.template] || D.templates[d.template].boss !== d.boss) { const t = Object.keys(D.templates).find((k) => D.templates[k].boss === d.boss); if (t) d.template = t; }
+      if (!d.cleared && d.nodes.find((n: any) => n.id === d.pos)?.type === "boss" && d.nodes.find((n: any) => n.id === d.pos)?.done) d.pos = d.nodes[0].id;
+    }
+  }
   void v;
   return S as GameState;
 }

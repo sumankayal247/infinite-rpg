@@ -27,9 +27,11 @@
       { "after": 1, "region": { "population": -5, "prosperity": -4 }, "msg": "Sickness spreads through the settlement." },
       { "after": 6, "region": { "population": -4, "stability": -5 }, "msg": "The healers are overwhelmed." } ], "prevent": "" },
     { "id": "festival", "name": "Harvest Festival", "type": "celebration", "faction": "wardens", "target": "wardens", "delay": [6, 12], "chain": [
-      { "after": 0, "region": { "prosperity": 8, "stability": 6 }, "price": -0.1, "msg": "A festival fills the streets with joy and cheap ale." } ], "prevent": "" },
+      { "after": 0, "region": { "prosperity": 8, "stability": 6 }, "price": -0.1, "msg": "A festival fills the streets with joy and cheap ale." },
+      { "after": 4, "price": 0.1, "msg": "The last lanterns of the festival come down." } ], "prevent": "" },
     { "id": "trade_boom", "name": "Trade Boom", "type": "economy", "faction": "merchants", "target": "merchants", "delay": [6, 14], "chain": [
-      { "after": 0, "region": { "prosperity": 10 }, "faction": { "merchants": { "wealth": 6 } }, "msg": "New trade routes open and coin flows freely." } ], "prevent": "" },
+      { "after": 0, "region": { "prosperity": 10 }, "faction": { "merchants": { "wealth": 6 } }, "msg": "New trade routes open and coin flows freely." },
+      { "after": 6, "region": { "prosperity": 2 }, "msg": "The boom settles into ordinary good business." } ], "prevent": "" },
     { "id": "cult_ritual", "name": "Ashen Ritual", "type": "faction_conflict", "faction": "cult", "target": "rimeguard", "delay": [10, 18], "chain": [
       { "after": 2, "region": { "danger": 12, "stability": -6 }, "msg": "The sky blackens above the Ashen Choir's chapel." },
       { "after": 7, "region": { "danger": 14 }, "faction": { "cult": { "military": 8 } }, "msg": "The ritual completes; ash-wights walk the roads." } ], "prevent": "clear:cult" }

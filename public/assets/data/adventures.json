@@ -1,0 +1,5041 @@
+{
+ "scenes": {
+  "crisis_bandit_raid": {
+   "id": "crisis_bandit_raid",
+   "icon": "🔥",
+   "title": "Raiders at the Gate",
+   "desc": "Smoke rises from the outer farms. Forty riders wait beyond the gate while their captain counts the roofs. The Wardens have eleven people who can hold a spear.",
+   "options": [
+    {
+     "id": "hold",
+     "label": "⚔ Hold the gate",
+     "text": "You take the middle of the road, where everyone can see you.",
+     "fx": [],
+     "sub": "Fight the raiders' best",
+     "fight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "elite",
+      "mod": "bannerman",
+      "lead": "Raider Captain"
+     },
+     "win": {
+      "text": "The captain falls and the line behind them folds. By dark the gate is open again, and nobody lets you pay for anything.",
+      "fx": [
+       {
+        "k": "region",
+        "d": {
+         "stability": 8,
+         "prosperity": 4
+        }
+       },
+       {
+        "k": "faction",
+        "id": "wardens",
+        "n": 10
+       },
+       {
+        "k": "rep",
+        "axis": "heroic",
+        "n": 8
+       },
+       {
+        "k": "gold",
+        "n": 25,
+        "per": 10
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    },
+    {
+     "id": "lure",
+     "label": "🎭 Sell them a richer target",
+     "text": "You describe a tax caravan in loving detail. They ride off at a gallop to rob it.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 2
+      },
+      {
+       "k": "xp",
+       "n": 10
+      },
+      {
+       "k": "seed",
+       "id": "raiders_return",
+       "days": 5
+      }
+     ],
+     "check": {
+      "intent": "deceive",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "The captain laughs. Two of the riders grew up here, and there is no such road.",
+     "failFx": [
+      {
+       "k": "region",
+       "d": {
+        "prosperity": -6
+       }
+      }
+     ],
+     "failFight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "combat"
+     }
+    },
+    {
+     "id": "arm",
+     "label": "💬 Arm the villagers",
+     "text": "You hand out pitchforks and a plan. The riders look at three hundred angry people and remember somewhere else to be.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "stability": 12
+       }
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 6
+      },
+      {
+       "k": "xp",
+       "n": 12
+      },
+      {
+       "k": "faction",
+       "id": "wardens",
+       "n": 6
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "They want to believe you. Half of them go home and bar the door.",
+     "failFx": [
+      {
+       "k": "region",
+       "d": {
+        "stability": -4
+       }
+      }
+     ]
+    },
+    {
+     "id": "pay",
+     "label": "🪙 Pay the toll",
+     "text": "The captain bites a coin, nods, and wheels the riders around. They will remember that this town pays.",
+     "fx": [
+      {
+       "k": "faction",
+       "id": "bandits",
+       "n": 6
+      },
+      {
+       "k": "region",
+       "d": {
+        "crime": 6
+       }
+      },
+      {
+       "k": "seed",
+       "id": "raiders_return",
+       "days": 12
+      }
+     ],
+     "cost": [
+      20,
+      12
+     ]
+    }
+   ]
+  },
+  "crisis_goblin_war": {
+   "id": "crisis_goblin_war",
+   "icon": "🥁",
+   "title": "The Drums Have Stopped",
+   "desc": "For three nights the clans drummed. Tonight there is silence, which the scouts say is worse. A goblin herald stands at the ditch with a white rag and a very large axe.",
+   "options": [
+    {
+     "id": "duel",
+     "label": "⚔ Accept the herald's challenge",
+     "text": "The clans believe in one good fight over a hundred bad ones.",
+     "fx": [],
+     "sub": "Single combat, if they keep their word",
+     "fight": {
+      "families": [
+       "goblin"
+      ],
+      "kind": "elite",
+      "mod": "swift",
+      "lead": "Clan Champion"
+     },
+     "win": {
+      "text": "The herald drops the rag over the champion and bows, badly. The clans pull back past the river.",
+      "fx": [
+       {
+        "k": "region",
+        "d": {
+         "danger": -14,
+         "stability": 6
+        }
+       },
+       {
+        "k": "faction",
+        "id": "goblins",
+        "n": 8
+       },
+       {
+        "k": "faction",
+        "id": "wardens",
+        "n": 6
+       },
+       {
+        "k": "gold",
+        "n": 20,
+        "per": 9
+       },
+       {
+        "k": "xp",
+        "n": 12
+       }
+      ]
+     }
+    },
+    {
+     "id": "parley",
+     "label": "💬 Ask what they want",
+     "text": "It turns out they want their well back. Somebody's grandfather fenced it. You have the fence down by lunch.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "danger": -10,
+        "stability": 4
+       }
+      },
+      {
+       "k": "faction",
+       "id": "goblins",
+       "n": 14
+      },
+      {
+       "k": "xp",
+       "n": 14
+      },
+      {
+       "k": "rep",
+       "axis": "political",
+       "n": 5
+      },
+      {
+       "k": "seed",
+       "id": "goblin_gift",
+       "days": 4
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     }
+    },
+    {
+     "id": "poison",
+     "label": "☠ Foul their beer wagon",
+     "text": "Two hundred warriors spend the week regretting it. The war is off. So is the smell.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "danger": -10
+       }
+      },
+      {
+       "k": "faction",
+       "id": "goblins",
+       "n": -15
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 4
+      },
+      {
+       "k": "xp",
+       "n": 10
+      },
+      {
+       "k": "tag",
+       "tag": "cruelty"
+      }
+     ],
+     "check": {
+      "intent": "sneak",
+      "skill": "AGI",
+      "risk": "high"
+     },
+     "failText": "A sentry tastes the beer, then looks up, then sees you.",
+     "failFight": {
+      "families": [
+       "goblin"
+      ],
+      "kind": "elite",
+      "mod": "hexer",
+      "lead": "Brewmaster"
+     }
+    },
+    {
+     "id": "dig",
+     "label": "🛠 Dig in with the Wardens",
+     "text": "You haul timber for two days. The first charge breaks on the stakes, and there is no second.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "danger": -6,
+        "stability": 6
+       }
+      },
+      {
+       "k": "faction",
+       "id": "wardens",
+       "n": 10
+      },
+      {
+       "k": "time",
+       "hours": 36
+      },
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "force",
+      "skill": "STR",
+      "risk": "low"
+     }
+    }
+   ]
+  },
+  "crisis_caravan_ambush": {
+   "id": "crisis_caravan_ambush",
+   "icon": "🐎",
+   "title": "The Caravan That Didn't Come",
+   "desc": "Six wagons left the pass and none arrived. The guild factor has a map, a purse and no volunteers.",
+   "options": [
+    {
+     "id": "track",
+     "label": "🔍 Follow the wheel ruts",
+     "text": "The ruts end at a ravine where the wagons were rolled off by hand. You lead a rope crew down and save most of the cargo.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "prosperity": 6
+       }
+      },
+      {
+       "k": "faction",
+       "id": "merchants",
+       "n": 12
+      },
+      {
+       "k": "gold",
+       "n": 30,
+       "per": 12
+      },
+      {
+       "k": "xp",
+       "n": 10
+      }
+     ],
+     "check": {
+      "intent": "search",
+      "skill": "INT",
+      "risk": "medium"
+     },
+     "failText": "Rain got there first. You find one wheel and a boot.",
+     "failFx": [
+      {
+       "k": "time",
+       "hours": 24
+      }
+     ]
+    },
+    {
+     "id": "strike",
+     "label": "⚔ Hit the thieves at supper",
+     "text": "They posted one lookout, facing the wrong way.",
+     "fx": [],
+     "sub": "Fight for the cargo",
+     "fight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "elite",
+      "mod": "shielded",
+      "lead": "Wagon Thief"
+     },
+     "win": {
+      "text": "You bring five wagons home. The factor counts them twice and pays without being asked.",
+      "fx": [
+       {
+        "k": "region",
+        "d": {
+         "prosperity": 8
+        }
+       },
+       {
+        "k": "faction",
+        "id": "merchants",
+        "n": 14
+       },
+       {
+        "k": "gold",
+        "n": 35,
+        "per": 14
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    },
+    {
+     "id": "buy",
+     "label": "🪙 Buy the goods back quietly",
+     "text": "The thieves name a price, the guild pays you half again, and nobody discusses it.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 20,
+       "per": 22
+      },
+      {
+       "k": "faction",
+       "id": "bandits",
+       "n": 6
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 3
+      },
+      {
+       "k": "region",
+       "d": {
+        "crime": 5
+       }
+      }
+     ],
+     "cost": [
+      25,
+      12
+     ]
+    },
+    {
+     "id": "keep",
+     "label": "🤏 Find the wagons first and say nothing",
+     "text": "You take what fits in a pack and leave the rest for the crows and the thieves.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 40,
+       "per": 16
+      },
+      {
+       "k": "gear"
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 6
+      },
+      {
+       "k": "tag",
+       "tag": "theft"
+      },
+      {
+       "k": "seed",
+       "id": "guild_auditor",
+       "days": 7
+      }
+     ],
+     "check": {
+      "intent": "sneak",
+      "skill": "AGI",
+      "risk": "medium"
+     }
+    }
+   ]
+  },
+  "crisis_crime_wave": {
+   "id": "crisis_crime_wave",
+   "icon": "🗝",
+   "title": "Eleven Burglaries",
+   "desc": "Eleven houses, one week, no broken locks. The watch has arrested a locksmith, a locksmith's cousin and a dog.",
+   "options": [
+    {
+     "id": "stake",
+     "label": "🔍 Watch the twelfth house",
+     "text": "He comes down the chimney at two in the morning, sees you in his chair, and sighs. The loot is under the chapel.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "crime": -16,
+        "stability": 6
+       }
+      },
+      {
+       "k": "faction",
+       "id": "wardens",
+       "n": 8
+      },
+      {
+       "k": "gold",
+       "n": 25,
+       "per": 10
+      },
+      {
+       "k": "xp",
+       "n": 12
+      }
+     ],
+     "check": {
+      "intent": "search",
+      "skill": "INT",
+      "risk": "medium"
+     },
+     "failText": "You watch the twelfth house all night. The thirteenth is robbed.",
+     "failFx": [
+      {
+       "k": "region",
+       "d": {
+        "crime": 4
+       }
+      }
+     ]
+    },
+    {
+     "id": "roof",
+     "label": "⚔ Chase them over the rooftops",
+     "text": "Six of them. They were not expecting anyone else up here.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "elite",
+      "mod": "swift",
+      "lead": "The Cat"
+     },
+     "win": {
+      "text": "You march them down the high street in a line. People lean out of windows to clap.",
+      "fx": [
+       {
+        "k": "region",
+        "d": {
+         "crime": -18
+        }
+       },
+       {
+        "k": "faction",
+        "id": "wardens",
+        "n": 8
+       },
+       {
+        "k": "rep",
+        "axis": "heroic",
+        "n": 5
+       },
+       {
+        "k": "gold",
+        "n": 20,
+        "per": 10
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    },
+    {
+     "id": "join",
+     "label": "🤝 Ask to meet whoever runs it",
+     "text": "The boss is a retired schoolteacher. She offers you a cut and a list of houses that deserve it.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 35,
+       "per": 18
+      },
+      {
+       "k": "faction",
+       "id": "bandits",
+       "n": 10
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 8
+      },
+      {
+       "k": "region",
+       "d": {
+        "crime": 8
+       }
+      },
+      {
+       "k": "tag",
+       "tag": "theft"
+      },
+      {
+       "k": "seed",
+       "id": "teacher_favour",
+       "days": 6
+      }
+     ],
+     "check": {
+      "intent": "deceive",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "They blindfold you, walk you in circles, and leave you in a duck pond.",
+     "failFx": [
+      {
+       "k": "hurt",
+       "frac": 0.15
+      }
+     ]
+    },
+    {
+     "id": "free",
+     "label": "💬 Get the locksmith released",
+     "text": "It takes a loud hour with the magistrate. The locksmith cries, and gives you the dog's bone and a very good set of picks.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 5
+      },
+      {
+       "k": "region",
+       "d": {
+        "stability": 4
+       }
+      },
+      {
+       "k": "boon",
+       "name": "Locksmith's picks",
+       "fx": [
+        "check_1"
+       ],
+       "days": 20
+      },
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "low"
+     }
+    }
+   ]
+  },
+  "crisis_refugees": {
+   "id": "crisis_refugees",
+   "icon": "🧺",
+   "title": "A Road Full of People",
+   "desc": "They have been walking for six days. There are about two hundred, and one of them is holding a door, because it was the only thing left of the house.",
+   "options": [
+    {
+     "id": "feed",
+     "label": "🍞 Empty your purse for them",
+     "text": "Bread, blankets, a cart for the old ones. A girl gives you a wooden horse, and will not take it back.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 12
+      },
+      {
+       "k": "region",
+       "d": {
+        "stability": 8,
+        "prosperity": 2
+       }
+      },
+      {
+       "k": "tag",
+       "tag": "charity"
+      },
+      {
+       "k": "xp",
+       "n": 12
+      },
+      {
+       "k": "seed",
+       "id": "wooden_horse",
+       "days": 8
+      }
+     ],
+     "cost": [
+      30,
+      14
+     ]
+    },
+    {
+     "id": "lodge",
+     "label": "💬 Talk the town into opening its barns",
+     "text": "It takes until midnight. In the end the innkeeper stands up first, and then everybody has always been in favour.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "stability": 10,
+        "prosperity": 5
+       }
+      },
+      {
+       "k": "rep",
+       "axis": "political",
+       "n": 6
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 6
+      },
+      {
+       "k": "xp",
+       "n": 12
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "“And who feeds mine?” someone asks. You don't have an answer they like.",
+     "failFx": [
+      {
+       "k": "region",
+       "d": {
+        "stability": -3
+       }
+      }
+     ]
+    },
+    {
+     "id": "scout",
+     "label": "⚔ Go back up the road",
+     "text": "Someone drove them out. That someone is still following.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "bandit",
+       "beast"
+      ],
+      "kind": "elite",
+      "mod": "vampiric",
+      "lead": "Slaver"
+     },
+     "win": {
+      "text": "When you walk back into the camp nobody cheers. They just start sleeping, all at once.",
+      "fx": [
+       {
+        "k": "region",
+        "d": {
+         "danger": -8,
+         "stability": 6
+        }
+       },
+       {
+        "k": "rep",
+        "axis": "heroic",
+        "n": 12
+       },
+       {
+        "k": "gold",
+        "n": 15,
+        "per": 9
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hire",
+     "label": "🪙 Hire them cheap",
+     "text": "They work hard, for very little. You make a tidy sum. Nobody looks at you when you pass.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 30,
+       "per": 20
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": -10
+      },
+      {
+       "k": "rep",
+       "axis": "merchant",
+       "n": 5
+      },
+      {
+       "k": "region",
+       "d": {
+        "stability": -6
+       }
+      },
+      {
+       "k": "tag",
+       "tag": "cruelty"
+      }
+     ]
+    }
+   ]
+  },
+  "crisis_plague": {
+   "id": "crisis_plague",
+   "icon": "🦠",
+   "title": "The Wasting Sickness",
+   "desc": "Chalk crosses on forty doors. The healer has not slept since Tuesday and has started labelling jars with the wrong names.",
+   "options": [
+    {
+     "id": "tend",
+     "label": "🩹 Work the sickroom",
+     "text": "Four days of boiled cloth and bad smells. On the fifth, somebody asks for soup.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "stability": 10,
+        "prosperity": 3
+       }
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 10
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 5
+      },
+      {
+       "k": "time",
+       "hours": 72
+      },
+      {
+       "k": "xp",
+       "n": 14
+      },
+      {
+       "k": "tag",
+       "tag": "mercy"
+      }
+     ],
+     "check": {
+      "intent": "aid",
+      "skill": "INT",
+      "risk": "medium"
+     },
+     "failText": "You help some of them. Then you catch it.",
+     "failFx": [
+      {
+       "k": "wound"
+      },
+      {
+       "k": "time",
+       "hours": 48
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 4
+      }
+     ]
+    },
+    {
+     "id": "well",
+     "label": "🔍 Find where it started",
+     "text": "A dead stag, wedged in the spring above the town. You burn it, and the crosses stop.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "stability": 12
+       }
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 8
+      },
+      {
+       "k": "gold",
+       "n": 20,
+       "per": 10
+      },
+      {
+       "k": "xp",
+       "n": 14
+      }
+     ],
+     "check": {
+      "intent": "search",
+      "skill": "INT",
+      "risk": "high"
+     },
+     "failText": "You test nine wells. It is not the wells.",
+     "failFx": [
+      {
+       "k": "time",
+       "hours": 24
+      }
+     ]
+    },
+    {
+     "id": "give",
+     "label": "🧪 Give away your potions",
+     "text": "It isn't what they're for, but it works. The healer writes your name on the wall in the right order.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 10
+      },
+      {
+       "k": "region",
+       "d": {
+        "stability": 8
+       }
+      },
+      {
+       "k": "xp",
+       "n": 10
+      },
+      {
+       "k": "gift",
+       "name": "Healer's thanks",
+       "fx": [
+        "regen_1"
+       ]
+      }
+     ],
+     "needItem": [
+      "health_potion",
+      3
+     ]
+    },
+    {
+     "id": "sell",
+     "label": "🎭 Sell coloured water",
+     "text": "It sells out by noon. By evening they know. You are already packing.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 50,
+       "per": 25
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": -15
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 8
+      },
+      {
+       "k": "region",
+       "d": {
+        "stability": -8
+       }
+      },
+      {
+       "k": "wanted",
+       "n": 1
+      },
+      {
+       "k": "tag",
+       "tag": "cruelty"
+      }
+     ],
+     "check": {
+      "intent": "deceive",
+      "skill": "CHA",
+      "risk": "low"
+     },
+     "failText": "The first customer is the healer.",
+     "failFx": [
+      {
+       "k": "wanted",
+       "n": 1
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": -8
+      }
+     ]
+    }
+   ]
+  },
+  "crisis_festival": {
+   "id": "crisis_festival",
+   "icon": "🎪",
+   "title": "Harvest Festival",
+   "desc": "Lanterns in every window, a pig on a spit, and a man in a barrel who will fight anybody. Try as many stalls as you like, once each.",
+   "options": [
+    {
+     "id": "archery",
+     "label": "🏹 Archery at the long butts",
+     "text": "Three in the gold. The crowd goes quiet for the third one, then very loud.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 15,
+       "per": 8
+      },
+      {
+       "k": "rep",
+       "axis": "adventurer",
+       "n": 4
+      },
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "distract",
+      "skill": "AGI",
+      "risk": "medium"
+     },
+     "failText": "You hit the butts. You also hit a hat. The hat's owner is gracious about it."
+    },
+    {
+     "id": "barrel",
+     "label": "🍺 Out-drink the man in the barrel",
+     "text": "He goes down on the ninth, smiling. They carry you both around the square.",
+     "fx": [
+      {
+       "k": "boon",
+       "name": "Festival courage",
+       "fx": [
+        "power_1",
+        "hpp_10"
+       ],
+       "days": 4
+      },
+      {
+       "k": "rep",
+       "axis": "adventurer",
+       "n": 4
+      },
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "other",
+      "skill": "VIT",
+      "risk": "medium"
+     },
+     "failText": "You wake under a table with a garland on. Your head is full of bees.",
+     "failFx": [
+      {
+       "k": "time",
+       "hours": 6
+      }
+     ]
+    },
+    {
+     "id": "dance",
+     "label": "💃 Join the long dance",
+     "text": "You are bad at it, which turns out to be the point. Your friends laugh until they have to sit down.",
+     "fx": [
+      {
+       "k": "trust",
+       "id": "all",
+       "n": 8
+      },
+      {
+       "k": "heal",
+       "frac": 0.5
+      },
+      {
+       "k": "region",
+       "d": {
+        "stability": 3
+       }
+      }
+     ],
+     "sub": "Your companions will like this"
+    },
+    {
+     "id": "riddle",
+     "label": "🧠 The old woman's riddle tent",
+     "text": "“Your shadow,” you say. She hands over the prize and mutters that nobody gets that one.",
+     "fx": [
+      {
+       "k": "item",
+       "id": "mystic_dust",
+       "n": 2
+      },
+      {
+       "k": "xp",
+       "n": 10
+      }
+     ],
+     "check": {
+      "intent": "riddle",
+      "skill": "INT",
+      "risk": "medium"
+     },
+     "failText": "The answer was “an egg”. It is always an egg."
+    },
+    {
+     "id": "wrestle",
+     "label": "⚔ Fight in the ring",
+     "text": "The ring champion spits on both hands. It is not a friendly spit.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "elite",
+      "lead": "Ring Champion",
+      "mod": "shielded",
+      "solo": true
+     },
+     "win": {
+      "text": "They put the champion's belt on you. It doesn't fit, and you wear it all night.",
+      "fx": [
+       {
+        "k": "gold",
+        "n": 20,
+        "per": 12
+       },
+       {
+        "k": "rep",
+        "axis": "adventurer",
+        "n": 8
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    }
+   ],
+   "multi": true,
+   "good": true
+  },
+  "crisis_trade_boom": {
+   "id": "crisis_trade_boom",
+   "icon": "💰",
+   "title": "Good Times on the Quay",
+   "desc": "New routes, new coin, and everyone has a cousin with an opportunity.",
+   "options": [
+    {
+     "id": "invest",
+     "label": "🪙 Buy into a caravan",
+     "text": "You sign something long. The clerk says ten days and does not blink.",
+     "fx": [
+      {
+       "k": "seed",
+       "id": "caravan_home",
+       "days": 10
+      }
+     ],
+     "cost": [
+      60,
+      30
+     ]
+    },
+    {
+     "id": "bulk",
+     "label": "💬 Negotiate a season's prices",
+     "text": "The guild agrees to remember your face at the counter.",
+     "fx": [
+      {
+       "k": "faction",
+       "id": "merchants",
+       "n": 12
+      },
+      {
+       "k": "boon",
+       "name": "Guild prices",
+       "fx": [
+        "tag_guildprice"
+       ],
+       "days": 21
+      },
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "They admire your confidence, and raise the price of admiring it."
+    },
+    {
+     "id": "import",
+     "label": "📦 Take the odd lot",
+     "text": "A crate nobody claimed: one good piece of gear under a great deal of straw.",
+     "fx": [
+      {
+       "k": "gear"
+      },
+      {
+       "k": "item",
+       "id": "iron_ore",
+       "n": 3
+      }
+     ],
+     "cost": [
+      35,
+      16
+     ]
+    }
+   ],
+   "multi": true,
+   "good": true
+  },
+  "crisis_cult_ritual": {
+   "id": "crisis_cult_ritual",
+   "icon": "🕯",
+   "title": "The Sky Goes Wrong",
+   "desc": "Above the chapel the clouds are turning, slowly, the way water does before it leaves a basin. The Choir has been singing one note since dawn.",
+   "options": [
+    {
+     "id": "break",
+     "label": "⚔ Walk in through the front",
+     "text": "Nobody stops singing. They just turn to look at you, all at once.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "cult",
+       "undead"
+      ],
+      "kind": "elite",
+      "mod": "hexer",
+      "lead": "Cantor"
+     },
+     "win": {
+      "text": "The note stops. In the silence you can hear birds again, very surprised.",
+      "fx": [
+       {
+        "k": "region",
+        "d": {
+         "danger": -14,
+         "stability": 8
+        }
+       },
+       {
+        "k": "rep",
+        "axis": "religious",
+        "n": 10
+       },
+       {
+        "k": "gold",
+        "n": 25,
+        "per": 12
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    },
+    {
+     "id": "sing",
+     "label": "🎭 Join the choir, one note flat",
+     "text": "It spreads. By the time they find you, forty people are singing the wrong thing and the clouds have lost interest.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "danger": -12
+       }
+      },
+      {
+       "k": "xp",
+       "n": 16
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 6
+      },
+      {
+       "k": "boon",
+       "name": "The wrong note",
+       "fx": [
+        "save_2"
+       ],
+       "days": 14
+      }
+     ],
+     "check": {
+      "intent": "deceive",
+      "skill": "CHA",
+      "risk": "high"
+     },
+     "failText": "They hear it at once. They have very good ears.",
+     "failFight": {
+      "families": [
+       "cult"
+      ],
+      "kind": "elite",
+      "mod": "hexer",
+      "lead": "Choirmaster"
+     }
+    },
+    {
+     "id": "circle",
+     "label": "✨ Unpick the circle from outside",
+     "text": "Three candles, in the right order. The basin drains back into being a sky.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "danger": -14,
+        "stability": 4
+       }
+      },
+      {
+       "k": "item",
+       "id": "mystic_dust",
+       "n": 3
+      },
+      {
+       "k": "xp",
+       "n": 14
+      }
+     ],
+     "check": {
+      "intent": "arcane",
+      "skill": "INT",
+      "risk": "medium"
+     },
+     "failText": "Wrong order. Something on the other side notices you.",
+     "failFx": [
+      {
+       "k": "hurt",
+       "frac": 0.3
+      }
+     ]
+    },
+    {
+     "id": "listen",
+     "label": "👂 Stay and listen to the end",
+     "text": "It is the most beautiful thing you have ever heard. You leave with less than you brought, and more.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "The one note",
+       "fx": [
+        "power_1"
+       ]
+      },
+      {
+       "k": "cursehp",
+       "n": 3
+      },
+      {
+       "k": "faction",
+       "id": "cult",
+       "n": 15
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": -10
+      },
+      {
+       "k": "region",
+       "d": {
+        "danger": 10
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "raiders_return": {
+   "id": "raiders_return",
+   "icon": "🔥",
+   "title": "They Came Back",
+   "desc": "The raiders are at the inn. Not raiding it. Waiting in it, for you, with a chair pulled out.",
+   "options": [
+    {
+     "id": "sit",
+     "label": "💬 Sit down",
+     "text": "Their captain was replaced last night, and the new one wants advice from someone who once beat the old one. You charge by the hour.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 20,
+       "per": 14
+      },
+      {
+       "k": "faction",
+       "id": "bandits",
+       "n": 8
+      },
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "The chair was a trap. It is a very simple trap.",
+     "failFight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "elite",
+      "lead": "New Captain"
+     }
+    },
+    {
+     "id": "table",
+     "label": "⚔ Flip the table",
+     "text": "It's oak. It takes two tries.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "elite",
+      "mod": "bannerman",
+      "lead": "New Captain"
+     },
+     "win": {
+      "text": "The innkeeper adds up the damage, looks at the raiders, and tears the bill in half.",
+      "fx": [
+       {
+        "k": "gold",
+        "n": 30,
+        "per": 14
+       },
+       {
+        "k": "faction",
+        "id": "wardens",
+        "n": 6
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "goblin_gift": {
+   "id": "goblin_gift",
+   "icon": "🎁",
+   "title": "A Parcel With Holes In It",
+   "desc": "It arrived by catapult. Inside, wrapped in a good shirt that is not yours: a gift from the clans, for the business with the well.",
+   "options": [
+    {
+     "id": "open",
+     "label": "🎁 Open it",
+     "text": "A charm of teeth and copper wire. It hums when you are about to be hit. You try not to ask whose teeth.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "Clan charm",
+       "fx": [
+        "ac_1"
+       ]
+      },
+      {
+       "k": "faction",
+       "id": "goblins",
+       "n": 5
+      }
+     ]
+    },
+    {
+     "id": "return",
+     "label": "💬 Send something back",
+     "text": "You send cheese. This was correct. They send a great deal more.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 10,
+       "per": 8
+      },
+      {
+       "k": "gear"
+      },
+      {
+       "k": "faction",
+       "id": "goblins",
+       "n": 12
+      }
+     ],
+     "cost": [
+      15,
+      5
+     ]
+    }
+   ]
+  },
+  "guild_auditor": {
+   "id": "guild_auditor",
+   "icon": "📒",
+   "title": "The Auditor",
+   "desc": "A small, tidy person with a ledger is sitting at your table. “Six wagons,” they say. “We found five and a half.”",
+   "options": [
+    {
+     "id": "confess",
+     "label": "🪙 Pay it back",
+     "text": "They write one line, blot it, and wish you a pleasant week. You believe they mean it.",
+     "fx": [
+      {
+       "k": "faction",
+       "id": "merchants",
+       "n": 10
+      },
+      {
+       "k": "rep",
+       "axis": "merchant",
+       "n": 6
+      },
+      {
+       "k": "tag",
+       "tag": "honesty"
+      }
+     ],
+     "cost": [
+      45,
+      16
+     ]
+    },
+    {
+     "id": "lie",
+     "label": "🎭 Express shock",
+     "text": "You are so shocked they apologise for asking.",
+     "fx": [
+      {
+       "k": "xp",
+       "n": 10
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 3
+      }
+     ],
+     "check": {
+      "intent": "deceive",
+      "skill": "CHA",
+      "risk": "high"
+     },
+     "failText": "They turn the ledger around. There is a drawing of you, and it's a good likeness.",
+     "failFx": [
+      {
+       "k": "wanted",
+       "n": 2
+      },
+      {
+       "k": "faction",
+       "id": "merchants",
+       "n": -15
+      }
+     ]
+    },
+    {
+     "id": "frame",
+     "label": "🤏 Slip the goods into a rival's room",
+     "text": "They find them there. The rival is loud about it, and then is somewhere else.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 6
+      },
+      {
+       "k": "gold",
+       "n": 20,
+       "per": 8
+      },
+      {
+       "k": "tag",
+       "tag": "cruelty"
+      }
+     ],
+     "check": {
+      "intent": "sneak",
+      "skill": "AGI",
+      "risk": "medium"
+     }
+    }
+   ]
+  },
+  "teacher_favour": {
+   "id": "teacher_favour",
+   "icon": "🍎",
+   "title": "The Schoolteacher's Favour",
+   "desc": "“You did well,” she says, pouring tea. “I have one more house. It belongs to the magistrate, and he has something of mine.”",
+   "options": [
+    {
+     "id": "do",
+     "label": "🤏 One last house",
+     "text": "In, out, and a drawer full of letters she burns without reading. She gives you her best pair of gloves.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "Teacher's gloves",
+       "fx": [
+        "check_1"
+       ]
+      },
+      {
+       "k": "gold",
+       "n": 20,
+       "per": 10
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 4
+      }
+     ],
+     "check": {
+      "intent": "sneak",
+      "skill": "AGI",
+      "risk": "high"
+     },
+     "failText": "The magistrate is awake. So is his guard.",
+     "failFight": {
+      "families": [
+       "law"
+      ],
+      "kind": "guards"
+     }
+    },
+    {
+     "id": "tell",
+     "label": "💬 Tell the magistrate",
+     "text": "You are thanked in a cold room. The school closes. Nobody will say why, though they look at you.",
+     "fx": [
+      {
+       "k": "faction",
+       "id": "wardens",
+       "n": 15
+      },
+      {
+       "k": "region",
+       "d": {
+        "crime": -15,
+        "stability": -4
+       }
+      },
+      {
+       "k": "gold",
+       "n": 30,
+       "per": 12
+      },
+      {
+       "k": "faction",
+       "id": "bandits",
+       "n": -15
+      }
+     ]
+    },
+    {
+     "id": "tea",
+     "label": "☕ Finish your tea and decline",
+     "text": "“Sensible,” she says, and means it. She never mentions it again, and your purse is never cut in this town.",
+     "fx": [
+      {
+       "k": "xp",
+       "n": 8
+      },
+      {
+       "k": "region",
+       "d": {
+        "crime": -4
+       }
+      },
+      {
+       "k": "rep",
+       "axis": "political",
+       "n": 3
+      }
+     ]
+    }
+   ]
+  },
+  "wooden_horse": {
+   "id": "wooden_horse",
+   "icon": "🐴",
+   "title": "The Girl With the Wooden Horse",
+   "desc": "She has walked back to find you. Her people have a valley now, and a roof, and they voted. You are to have the good chair.",
+   "options": [
+    {
+     "id": "sit",
+     "label": "🪑 Sit in the good chair",
+     "text": "They have been saving things for you. None of it matches. You carry it all out in both arms.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 25,
+       "per": 12
+      },
+      {
+       "k": "gear"
+      },
+      {
+       "k": "gift",
+       "name": "The good chair",
+       "fx": [
+        "vigor_6"
+       ]
+      },
+      {
+       "k": "trust",
+       "id": "all",
+       "n": 6
+      }
+     ]
+    },
+    {
+     "id": "horse",
+     "label": "🐴 Give her back the horse",
+     "text": "She looks at it for a while. “You looked after him,” she says, and gives you her grandfather's ring instead.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "Grandfather's ring",
+       "fx": [
+        "save_1",
+        "regen_1"
+       ]
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 6
+      },
+      {
+       "k": "trust",
+       "id": "all",
+       "n": 10
+      }
+     ]
+    }
+   ]
+  },
+  "caravan_home": {
+   "id": "caravan_home",
+   "icon": "🐪",
+   "title": "Your Ship Has Come In",
+   "desc": "It's a camel, not a ship. The clerk did say ten days.",
+   "options": [
+    {
+     "id": "cash",
+     "label": "🪙 Take the profit",
+     "text": "You count it on the quay with your back to a wall.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 110,
+       "per": 55
+      },
+      {
+       "k": "faction",
+       "id": "merchants",
+       "n": 5
+      }
+     ]
+    },
+    {
+     "id": "roll",
+     "label": "🎲 Reinvest the lot",
+     "text": "The second trip pays for a small street. The clerk finally blinks.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 220,
+       "per": 110
+      },
+      {
+       "k": "rep",
+       "axis": "merchant",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "There was a flood, and then a fire, and then a lawyer.",
+     "failFx": [
+      {
+       "k": "gold",
+       "n": 30,
+       "per": 12
+      }
+     ]
+    }
+   ]
+  },
+  "borrowed_name_due": {
+   "id": "borrowed_name_due",
+   "icon": "🪞",
+   "title": "Someone Else Answers",
+   "desc": "The innkeeper greets you by the wrong name. So does the smith. At the end of the street a stranger with your walk is telling a story you were in.",
+   "options": [
+    {
+     "id": "bargain",
+     "label": "💬 Offer it a better name",
+     "text": "You talk all night, and settle on “Wick”. It bows. It has your bow. It leaves you yours.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "A name of your own",
+       "fx": [
+        "check_1",
+        "save_1"
+       ]
+      },
+      {
+       "k": "xp",
+       "n": 14
+      },
+      {
+       "k": "trust",
+       "id": "all",
+       "n": 5
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "It considers your offer. Then it considers your throat.",
+     "failFight": {
+      "families": [
+       "rift",
+       "undead"
+      ],
+      "kind": "elite",
+      "mod": "swift",
+      "lead": "Your Name"
+     }
+    },
+    {
+     "id": "take",
+     "label": "⚔ Take it back",
+     "text": "It fights exactly the way you do. It has had less practice.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "rift",
+       "undead"
+      ],
+      "kind": "elite",
+      "mod": "vampiric",
+      "lead": "Your Name"
+     },
+     "win": {
+      "text": "It comes apart like a shadow at noon. People blink, and call you what you're called.",
+      "fx": [
+       {
+        "k": "gift",
+        "name": "Doubled will",
+        "fx": [
+         "power_1"
+        ]
+       },
+       {
+        "k": "xp",
+        "n": 16
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    },
+    {
+     "id": "let",
+     "label": "🚶 Let it have the name",
+     "text": "You walk out of town as nobody in particular. It is surprisingly restful. Your debts can't find you.",
+     "fx": [
+      {
+       "k": "clearwanted"
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": -6
+      },
+      {
+       "k": "gift",
+       "name": "Nobody in particular",
+       "fx": [
+        "ac_1"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "bell_due": {
+   "id": "bell_due",
+   "icon": "🔔",
+   "title": "The Bell Rings Once",
+   "desc": "At midnight, from under the ice, from under the street, from under the bed. Everybody hears it. Only you know what it means: something kept its half of the promise.",
+   "options": [
+    {
+     "id": "answer",
+     "label": "🔔 Go down to it",
+     "text": "The drowned ringer is sitting on the bell. She asks how it is up there. You tell her. It takes until morning, and she gives you her gloves.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "Ringer's gloves",
+       "fx": [
+        "res_cold",
+        "save_1"
+       ]
+      },
+      {
+       "k": "xp",
+       "n": 14
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 6
+      }
+     ]
+    },
+    {
+     "id": "bless",
+     "label": "🙏 Ring back",
+     "text": "You find the town's own bell and answer, once. Far below, somebody laughs. The winter is short that year.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "stability": 10,
+        "prosperity": 6
+       }
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 8
+      },
+      {
+       "k": "heal",
+       "frac": 1
+      }
+     ],
+     "check": {
+      "intent": "pray",
+      "skill": "CHA",
+      "risk": "low"
+     },
+     "failText": "You ring it a little late. It is the thought that counts, but only just.",
+     "failFx": [
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 3
+      }
+     ]
+    }
+   ]
+  },
+  "warrant_due": {
+   "id": "warrant_due",
+   "icon": "📜",
+   "title": "The Warrant Finds Its Name",
+   "desc": "The name on the orphaned warrant has turned up. He runs the bakery. He has four children and a scar he explains three different ways.",
+   "options": [
+    {
+     "id": "serve",
+     "label": "⚖ Serve it",
+     "text": "He takes off his apron and folds it. He says thank you, which you did not expect. The reward is large.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 50,
+       "per": 22
+      },
+      {
+       "k": "faction",
+       "id": "wardens",
+       "n": 12
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": -3
+      },
+      {
+       "k": "region",
+       "d": {
+        "stability": 3
+       }
+      }
+     ]
+    },
+    {
+     "id": "burn",
+     "label": "🔥 Burn it in his oven",
+     "text": "He watches it go, then goes back to the dough because his hands need something to do. You never pay for bread again.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "The baker's bread",
+       "fx": [
+        "vigor_5"
+       ]
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 6
+      },
+      {
+       "k": "faction",
+       "id": "wardens",
+       "n": -6
+      },
+      {
+       "k": "tag",
+       "tag": "mercy"
+      },
+      {
+       "k": "trust",
+       "id": "all",
+       "n": 5
+      }
+     ]
+    },
+    {
+     "id": "ask",
+     "label": "💬 Ask what really happened",
+     "text": "He hanged a judge. You look up the judge. You help him pack a second set of papers, and find yourself owed by people who are hard to find.",
+     "fx": [
+      {
+       "k": "xp",
+       "n": 14
+      },
+      {
+       "k": "gold",
+       "n": 20,
+       "per": 10
+      },
+      {
+       "k": "faction",
+       "id": "bandits",
+       "n": 10
+      },
+      {
+       "k": "rep",
+       "axis": "political",
+       "n": 4
+      }
+     ],
+     "check": {
+      "intent": "search",
+      "skill": "INT",
+      "risk": "medium"
+     },
+     "failText": "He tells you a fourth story. In the morning the bakery is empty.",
+     "failFx": [
+      {
+       "k": "xp",
+       "n": 5
+      }
+     ]
+    }
+   ]
+  },
+  "seventh_guest": {
+   "id": "seventh_guest",
+   "icon": "🍽",
+   "title": "The Seventh Guest",
+   "desc": "A place has been laid for you at your own table. The food is hot. In the empty chair opposite, something is being very polite about waiting.",
+   "options": [
+    {
+     "id": "eat",
+     "label": "🍽 Say grace and eat",
+     "text": "“Nobody ever comes back for the second sitting,” it says, delighted. You talk about nothing until the candles go. You have not slept so well in years.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "A place at the table",
+       "fx": [
+        "hpp_5",
+        "regen_1"
+       ]
+      },
+      {
+       "k": "heal",
+       "frac": 1
+      },
+      {
+       "k": "xp",
+       "n": 12
+      }
+     ]
+    },
+    {
+     "id": "salt",
+     "label": "🧂 Throw salt",
+     "text": "It leaves by the wall. It leaves the silver, too.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 40,
+       "per": 18
+      },
+      {
+       "k": "gear"
+      }
+     ],
+     "check": {
+      "intent": "pray",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "It is offended, and then it is on the table.",
+     "failFight": {
+      "families": [
+       "undead"
+      ],
+      "kind": "elite",
+      "mod": "vampiric",
+      "lead": "Seventh Guest"
+     }
+    }
+   ]
+  },
+  "mule_due": {
+   "id": "mule_due",
+   "icon": "🐴",
+   "title": "The Mule Was Right",
+   "desc": "The mule you listened to is standing outside the inn with a pack on its back and an expression of enormous patience.",
+   "options": [
+    {
+     "id": "follow",
+     "label": "🐾 Follow the mule",
+     "text": "It takes you two valleys over to a peddler's camp, long abandoned, and sits on the exact spot. You dig. It does not help.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 45,
+       "per": 20
+      },
+      {
+       "k": "gear"
+      },
+      {
+       "k": "item",
+       "id": "mystic_dust",
+       "n": 2
+      },
+      {
+       "k": "time",
+       "hours": 24
+      }
+     ]
+    },
+    {
+     "id": "keep",
+     "label": "🥕 Offer it a job",
+     "text": "It thinks about this. Then it lets you put the bags on it, and walks ahead, choosing roads.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "The mule",
+       "fx": [
+        "speed_1"
+       ]
+      },
+      {
+       "k": "flag",
+       "id": "mule"
+      },
+      {
+       "k": "trust",
+       "id": "all",
+       "n": 4
+      }
+     ],
+     "cost": [
+      15,
+      3
+     ]
+    }
+   ]
+  },
+  "child_map_due": {
+   "id": "child_map_due",
+   "icon": "🗺",
+   "title": "The Map Was Upside Down",
+   "desc": "You turn the child's drawing around. The purple dragon is a hill. The smiling sun is a well. You know that well.",
+   "options": [
+    {
+     "id": "dig",
+     "label": "⛏ Go and dig",
+     "text": "A tin box: six buttons, a dead beetle, a milk tooth, and the lost seal of the old kings. You leave the buttons.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 60,
+       "per": 28
+      },
+      {
+       "k": "rep",
+       "axis": "political",
+       "n": 8
+      },
+      {
+       "k": "xp",
+       "n": 12
+      },
+      {
+       "k": "time",
+       "hours": 12
+      }
+     ]
+    },
+    {
+     "id": "return",
+     "label": "🎨 Take the map back to its maker",
+     "text": "He is quite cross. “That's MY treasure.” You dig it up together, and he gives you the beetle for luck.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "Lucky beetle",
+       "fx": [
+        "crit_19"
+       ]
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 6
+      },
+      {
+       "k": "trust",
+       "id": "all",
+       "n": 8
+      }
+     ]
+    }
+   ]
+  },
+  "deserter_due": {
+   "id": "deserter_due",
+   "icon": "🪖",
+   "title": "The Deserter Pays Up",
+   "desc": "The soldier you met on the road is wearing somebody else's coat and running somebody else's tavern. “On the house,” they say. “All of it. Forever. Sit.”",
+   "options": [
+    {
+     "id": "info",
+     "label": "👂 Ask about the old unit",
+     "text": "They draw the whole garrison on the bar in spilled beer, with the captain's bad knee marked in olive pits.",
+     "fx": [
+      {
+       "k": "clue",
+       "text": "The deserter marked the garrison's weak side."
+      },
+      {
+       "k": "boon",
+       "name": "Insider knowledge",
+       "fx": [
+        "power_2"
+       ],
+       "days": 10
+      },
+      {
+       "k": "xp",
+       "n": 10
+      }
+     ]
+    },
+    {
+     "id": "sword",
+     "label": "⚔ Ask for the sword over the bar",
+     "text": "“That old thing?” It is not an old thing.",
+     "fx": [
+      {
+       "k": "gear"
+      },
+      {
+       "k": "gear"
+      }
+     ]
+    }
+   ]
+  },
+  "shrine_due": {
+   "id": "shrine_due",
+   "icon": "🌱",
+   "title": "Something Grew",
+   "desc": "Where you buried the stranger there is now a small tree, in full flower, in the wrong season. Someone has left a bowl under it. The bowl is full.",
+   "options": [
+    {
+     "id": "drink",
+     "label": "🥣 Drink",
+     "text": "It tastes the way rain smells. Something in your chest that has been clenched for months lets go.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "The stranger's blessing",
+       "fx": [
+        "vigor_8"
+       ]
+      },
+      {
+       "k": "cure"
+      },
+      {
+       "k": "heal",
+       "frac": 1
+      }
+     ]
+    },
+    {
+     "id": "plant",
+     "label": "🌰 Take the seed and leave the bowl",
+     "text": "You plant it where you live. Things there go a little better than they should.",
+     "fx": [
+      {
+       "k": "region",
+       "d": {
+        "prosperity": 10,
+        "stability": 8
+       }
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 8
+      },
+      {
+       "k": "xp",
+       "n": 10
+      }
+     ]
+    }
+   ]
+  },
+  "road_mule": {
+   "id": "road_mule",
+   "icon": "🐴",
+   "title": "The Mule Knows",
+   "desc": "A mule stands across the road and will not move. There is nobody with it. It looks at you, then at the left fork, then at you.",
+   "options": [
+    {
+     "id": "listen",
+     "label": "👂 Take the left fork",
+     "text": "An hour later you hear the bridge on the right fork go into the river, with a noise like a dropped piano.",
+     "fx": [
+      {
+       "k": "xp",
+       "n": 8
+      },
+      {
+       "k": "seed",
+       "id": "mule_due",
+       "days": 6
+      }
+     ]
+    },
+    {
+     "id": "push",
+     "label": "💪 Move the mule",
+     "text": "It moves. It is not clear that you were involved. The right fork is shorter, and there is a purse on the bridge.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 10,
+       "per": 7
+      }
+     ],
+     "check": {
+      "intent": "force",
+      "skill": "STR",
+      "risk": "medium"
+     },
+     "failText": "The mule sits down. On your foot.",
+     "failFx": [
+      {
+       "k": "hurt",
+       "frac": 0.15
+      }
+     ]
+    },
+    {
+     "id": "carrot",
+     "label": "🥕 Share your lunch",
+     "text": "It eats your lunch, your spare lunch and the string. Then it walks beside you until dark, and nothing bothers you all day.",
+     "fx": [
+      {
+       "k": "heal",
+       "frac": 0.3
+      },
+      {
+       "k": "xp",
+       "n": 5
+      },
+      {
+       "k": "trust",
+       "id": "all",
+       "n": 3
+      },
+      {
+       "k": "seed",
+       "id": "mule_due",
+       "days": 6
+      }
+     ]
+    }
+   ]
+  },
+  "road_stranger": {
+   "id": "road_stranger",
+   "icon": "⚰",
+   "title": "A Shallow Grave",
+   "desc": "Somebody started burying a stranger here and ran. The shovel is still in the ground. So is most of the stranger.",
+   "options": [
+    {
+     "id": "bury",
+     "label": "🙏 Finish it properly",
+     "text": "You find the right words, or near enough.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 5
+      },
+      {
+       "k": "xp",
+       "n": 8
+      },
+      {
+       "k": "time",
+       "hours": 3
+      },
+      {
+       "k": "seed",
+       "id": "shrine_due",
+       "days": 9
+      }
+     ]
+    },
+    {
+     "id": "search",
+     "label": "🔍 Go through the pockets",
+     "text": "A purse, a key to nothing, and a letter that begins “If you are reading this, put it back.”",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 20,
+       "per": 10
+      },
+      {
+       "k": "tag",
+       "tag": "theft"
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": -4
+      }
+     ],
+     "check": {
+      "intent": "search",
+      "skill": "INT",
+      "risk": "low"
+     }
+    },
+    {
+     "id": "track",
+     "label": "🐾 Follow whoever ran",
+     "text": "They haven't got far. They wish you had.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "combat"
+     },
+     "win": {
+      "text": "They had three more purses, none of them their own.",
+      "fx": [
+       {
+        "k": "gold",
+        "n": 25,
+        "per": 12
+       },
+       {
+        "k": "rep",
+        "axis": "heroic",
+        "n": 5
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "road_deserter": {
+   "id": "road_deserter",
+   "icon": "🪖",
+   "title": "A Soldier Going the Wrong Way",
+   "desc": "No helmet, no unit, very tired. They have already put their hands up. Behind them on the road, three riders.",
+   "options": [
+    {
+     "id": "hide",
+     "label": "🎭 Under the blankets",
+     "text": "“Just turnips,” you say. The riders look at the turnips. One of the turnips is trying not to sneeze.",
+     "fx": [
+      {
+       "k": "xp",
+       "n": 10
+      },
+      {
+       "k": "seed",
+       "id": "deserter_due",
+       "days": 7
+      },
+      {
+       "k": "tag",
+       "tag": "mercy"
+      }
+     ],
+     "check": {
+      "intent": "deceive",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "The turnip sneezes.",
+     "failFx": [
+      {
+       "k": "wanted",
+       "n": 1
+      }
+     ],
+     "failFight": {
+      "families": [
+       "law"
+      ],
+      "kind": "guards"
+     }
+    },
+    {
+     "id": "hand",
+     "label": "⚖ Hand them over",
+     "text": "The riders pay you what the paper says. Nobody on the road says anything for a long time.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 25,
+       "per": 12
+      },
+      {
+       "k": "faction",
+       "id": "wardens",
+       "n": 8
+      },
+      {
+       "k": "tag",
+       "tag": "cruelty"
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "label": "⚔ Stand with them",
+     "text": "“You don't have to,” says the soldier, and picks up a rock.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "law"
+      ],
+      "kind": "guards"
+     },
+     "win": {
+      "text": "The soldier takes a coat and a horse, and promises to be worth it.",
+      "fx": [
+       {
+        "k": "seed",
+        "id": "deserter_due",
+        "days": 5
+       },
+       {
+        "k": "rep",
+        "axis": "criminal",
+        "n": 5
+       },
+       {
+        "k": "gold",
+        "n": 10,
+        "per": 6
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "road_river": {
+   "id": "road_river",
+   "icon": "🌊",
+   "title": "The Ford Is Up",
+   "desc": "Brown water, whole trees in it. On the far bank a family is waving. They aren't waving hello.",
+   "options": [
+    {
+     "id": "rope",
+     "label": "🪢 Swim a line across",
+     "text": "You get four of them and a goat. The goat bites you.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 8
+      },
+      {
+       "k": "xp",
+       "n": 12
+      },
+      {
+       "k": "gold",
+       "n": 5,
+       "per": 5
+      }
+     ],
+     "check": {
+      "intent": "climb",
+      "skill": "AGI",
+      "risk": "medium"
+     },
+     "failText": "You all end up downstream, alive, on different sides, and very cold.",
+     "failFx": [
+      {
+       "k": "hurt",
+       "frac": 0.25
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 3
+      }
+     ]
+    },
+    {
+     "id": "raft",
+     "label": "🔨 Build a raft first",
+     "text": "It takes half a day and floats like a table. It is a table.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 5
+      },
+      {
+       "k": "time",
+       "hours": 12
+      },
+      {
+       "k": "xp",
+       "n": 6
+      }
+     ],
+     "check": {
+      "intent": "force",
+      "skill": "STR",
+      "risk": "low"
+     }
+    },
+    {
+     "id": "wait",
+     "label": "⛺ Wait for the water",
+     "text": "It goes down in a day. By then they have gone, one way or another.",
+     "fx": [
+      {
+       "k": "time",
+       "hours": 24
+      },
+      {
+       "k": "heal",
+       "frac": 0.4
+      }
+     ]
+    }
+   ]
+  },
+  "road_duel": {
+   "id": "road_duel",
+   "icon": "🤺",
+   "title": "A Matter of Honour",
+   "desc": "A young noble has challenged an old one over a poem. Both seconds have fled. They would each like you to hold their coat.",
+   "options": [
+    {
+     "id": "read",
+     "label": "📖 Ask to hear the poem",
+     "text": "It's awful. You say so. They are both so offended at you that they make up.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "political",
+       "n": 6
+      },
+      {
+       "k": "xp",
+       "n": 10
+      },
+      {
+       "k": "gold",
+       "n": 10,
+       "per": 6
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     }
+    },
+    {
+     "id": "stand",
+     "label": "⚔ Offer to fight them both",
+     "text": "They look at each other. They have forgotten the poem completely.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "elite",
+      "mod": "swift",
+      "lead": "Lord Ashgrove"
+     },
+     "win": {
+      "text": "They shake your hand from the ground. One of them writes a better poem about it.",
+      "fx": [
+       {
+        "k": "gold",
+        "n": 30,
+        "per": 12
+       },
+       {
+        "k": "rep",
+        "axis": "adventurer",
+        "n": 8
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    },
+    {
+     "id": "coats",
+     "label": "🤏 Hold the coats, and leave",
+     "text": "They are very good coats.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 25,
+       "per": 12
+      },
+      {
+       "k": "rep",
+       "axis": "political",
+       "n": -6
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 3
+      },
+      {
+       "k": "tag",
+       "tag": "theft"
+      }
+     ]
+    }
+   ]
+  },
+  "road_lights": {
+   "id": "road_lights",
+   "icon": "✨",
+   "title": "Lights in the Marsh",
+   "desc": "Blue lights, just off the path, moving when you do. One is waiting at a polite distance, with a lantern's patience.",
+   "options": [
+    {
+     "id": "follow",
+     "label": "🔦 Follow",
+     "text": "It leads you in a wide circle around something large and asleep, and leaves you on dry road an hour ahead of yourself.",
+     "fx": [
+      {
+       "k": "xp",
+       "n": 10
+      },
+      {
+       "k": "item",
+       "id": "mystic_dust",
+       "n": 2
+      }
+     ],
+     "check": {
+      "intent": "search",
+      "skill": "INT",
+      "risk": "medium"
+     },
+     "failText": "It leads you to the something large.",
+     "failFight": {
+      "families": [
+       "beast",
+       "ooze"
+      ],
+      "kind": "elite",
+      "mod": "shielded",
+      "lead": "Marsh Thing"
+     }
+    },
+    {
+     "id": "ask",
+     "label": "✨ Speak to it",
+     "text": "You try six languages. The seventh is whistling. It gives you a word you can only say in the dark.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "The dark word",
+       "fx": [
+        "power_1"
+       ]
+      },
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "arcane",
+      "skill": "INT",
+      "risk": "high"
+     },
+     "failText": "It mimics your voice, laughs with it, and goes out.",
+     "failFx": [
+      {
+       "k": "hurt",
+       "frac": 0.1
+      }
+     ]
+    },
+    {
+     "id": "path",
+     "label": "🚶 Stay on the path",
+     "text": "The path was the right choice. The path is usually the right choice. You feel a little cheated.",
+     "fx": [
+      {
+       "k": "xp",
+       "n": 4
+      }
+     ]
+    }
+   ]
+  },
+  "road_inn": {
+   "id": "road_inn",
+   "icon": "🏚",
+   "title": "The Inn That Isn't on the Map",
+   "desc": "Warm windows, a good smell, a sign with nothing painted on it. You have walked this road before, and there was only a field.",
+   "options": [
+    {
+     "id": "stay",
+     "label": "🛏 Take a room",
+     "text": "You sleep like the dead, among, possibly, the dead. In the morning there's a field, and you are lying in it, entirely well.",
+     "fx": [
+      {
+       "k": "heal",
+       "frac": 1
+      },
+      {
+       "k": "cure"
+      },
+      {
+       "k": "time",
+       "hours": 9
+      },
+      {
+       "k": "xp",
+       "n": 6
+      }
+     ]
+    },
+    {
+     "id": "cards",
+     "label": "🃏 Sit in on the card game",
+     "text": "You win a hand from someone with no reflection. They pay in old coins, and look impressed.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 35,
+       "per": 16
+      },
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "deceive",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "You lose an hour, a day, and a small memory. You think it was a summer.",
+     "failFx": [
+      {
+       "k": "time",
+       "hours": 24
+      }
+     ],
+     "cost": [
+      15,
+      6
+     ]
+    },
+    {
+     "id": "burn",
+     "label": "🔥 Ask who they are, loudly",
+     "text": "The music stops.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "undead"
+      ],
+      "kind": "elite",
+      "mod": "vampiric",
+      "lead": "Innkeeper"
+     },
+     "win": {
+      "text": "The field is a field again. Under it is a cellar, and the cellar is full.",
+      "fx": [
+       {
+        "k": "gold",
+        "n": 40,
+        "per": 16
+       },
+       {
+        "k": "gear"
+       },
+       {
+        "k": "rep",
+        "axis": "religious",
+        "n": 6
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "road_twins": {
+   "id": "road_twins",
+   "icon": "⚖",
+   "title": "Two Farmers and One Cow",
+   "desc": "Each has a rope. The cow has had this conversation before.",
+   "options": [
+    {
+     "id": "judge",
+     "label": "⚖ Judge it",
+     "text": "You suggest cutting it in half. They both say yes. You think quickly, and give it to the cow.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "political",
+       "n": 5
+      },
+      {
+       "k": "xp",
+       "n": 10
+      },
+      {
+       "k": "gold",
+       "n": 5,
+       "per": 5
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     }
+    },
+    {
+     "id": "buy",
+     "label": "🪙 Buy the cow",
+     "text": "You now own a cow. By evening you have sold the cow. You did rather well out of the cow.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 25,
+       "per": 14
+      }
+     ],
+     "cost": [
+      18,
+      8
+     ]
+    },
+    {
+     "id": "riddle",
+     "label": "🧠 Ask the cow",
+     "text": "You let go of both ropes and watch where it walks. The farmers agree this is the cleverest thing they have ever seen, and that they are fools.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 4
+      },
+      {
+       "k": "xp",
+       "n": 12
+      },
+      {
+       "k": "trust",
+       "id": "all",
+       "n": 3
+      }
+     ],
+     "check": {
+      "intent": "search",
+      "skill": "INT",
+      "risk": "low"
+     }
+    }
+   ]
+  },
+  "dun_borrowed_name": {
+   "id": "dun_borrowed_name",
+   "icon": "🪞",
+   "title": "The Borrowed Name",
+   "desc": "A cracked mirror, and in it something with no face, turning its head to see how you do it. “Lend me yours,” it writes on the inside of the glass. “Only the name. I'll pay.”",
+   "options": [
+    {
+     "id": "lend",
+     "label": "🤝 Lend it your name",
+     "text": "It says your name aloud, carefully, twice. Then it is gone, and there is a great deal of silver where it stood.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 40,
+       "per": 16
+      },
+      {
+       "k": "gear"
+      },
+      {
+       "k": "seed",
+       "id": "borrowed_name_due",
+       "days": 7
+      }
+     ]
+    },
+    {
+     "id": "smash",
+     "label": "🔨 Break the glass",
+     "text": "Seven years, they say. Behind the mirror is a niche, and in the niche is the last person who said yes.",
+     "fx": [
+      {
+       "k": "loot",
+       "mult": 1.2
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 3
+      }
+     ],
+     "check": {
+      "intent": "force",
+      "skill": "STR",
+      "risk": "medium"
+     },
+     "failText": "It breaks into forty pieces. All forty of them look at you.",
+     "failFx": [
+      {
+       "k": "wound"
+      }
+     ]
+    },
+    {
+     "id": "false",
+     "label": "🎭 Give it somebody else's",
+     "text": "You give it the name of a man who owes you money. You hope he's well.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 25,
+       "per": 10
+      },
+      {
+       "k": "xp",
+       "n": 10
+      },
+      {
+       "k": "tag",
+       "tag": "lie"
+      }
+     ],
+     "check": {
+      "intent": "deceive",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "“That isn't yours,” it writes, sadly.",
+     "failFx": [
+      {
+       "k": "hurt",
+       "frac": 0.25
+      }
+     ]
+    }
+   ]
+  },
+  "dun_bell": {
+   "id": "dun_bell",
+   "icon": "🔔",
+   "title": "The Bell Under the Ice",
+   "desc": "The floor here is black ice, and under it, far down, a bell the size of a house. A frozen hand is wrapped around the rope. On the wall: RING FOR ME ONCE AND I WILL RING FOR YOU.",
+   "options": [
+    {
+     "id": "ring",
+     "label": "🔔 Promise, and stamp three times",
+     "text": "You feel it in your teeth. The hand lets go of the rope, slowly, and turns palm up.",
+     "fx": [
+      {
+       "k": "knowledge"
+      },
+      {
+       "k": "xp",
+       "n": 8
+      },
+      {
+       "k": "seed",
+       "id": "bell_due",
+       "days": 8
+      }
+     ]
+    },
+    {
+     "id": "chip",
+     "label": "⛏ Chip down to the gold inlay",
+     "text": "It's real gold. The ice does not approve.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 30,
+       "per": 14
+      }
+     ],
+     "check": {
+      "intent": "force",
+      "skill": "STR",
+      "risk": "medium"
+     },
+     "failText": "The crack runs between your feet and keeps going.",
+     "failFx": [
+      {
+       "k": "hurt",
+       "frac": 0.3
+      }
+     ]
+    },
+    {
+     "id": "pray",
+     "label": "🙏 Say the words for drowned people",
+     "text": "You only know half of them. The cold steps back a little.",
+     "fx": [
+      {
+       "k": "heal",
+       "frac": 0.35
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 6
+      }
+     ],
+     "check": {
+      "intent": "pray",
+      "skill": "CHA",
+      "risk": "low"
+     }
+    }
+   ]
+  },
+  "dun_warrant": {
+   "id": "dun_warrant",
+   "icon": "📜",
+   "title": "The Orphaned Warrant",
+   "desc": "A dead courier with a satchel, and in it one warrant, sealed and unserved, twenty years old. The name is common. The crime isn't.",
+   "options": [
+    {
+     "id": "take",
+     "label": "📜 Take it with you",
+     "text": "It weighs more than paper does.",
+     "fx": [
+      {
+       "k": "clue",
+       "text": "An unserved warrant for the killing of a judge. Somebody, somewhere, still answers to this name."
+      },
+      {
+       "k": "xp",
+       "n": 6
+      },
+      {
+       "k": "seed",
+       "id": "warrant_due",
+       "days": 6
+      }
+     ]
+    },
+    {
+     "id": "satchel",
+     "label": "🤏 Take the satchel, leave the paper",
+     "text": "It's good leather, with a false bottom.",
+     "fx": [
+      {
+       "k": "loot",
+       "mult": 1
+      }
+     ],
+     "check": {
+      "intent": "search",
+      "skill": "INT",
+      "risk": "low"
+     }
+    },
+    {
+     "id": "bury",
+     "label": "⚰ Bury the courier",
+     "text": "You put the warrant in with them. Some post is better undelivered.",
+     "fx": [
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 4
+      },
+      {
+       "k": "heal",
+       "frac": 0.2
+      },
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ]
+    }
+   ]
+  },
+  "dun_supper": {
+   "id": "dun_supper",
+   "icon": "🍽",
+   "title": "Supper for Seven",
+   "desc": "A long table, seven places, hot food. Six chairs hold six well-dressed skeletons with their napkins on. The seventh chair slides out for you.",
+   "options": [
+    {
+     "id": "sit",
+     "label": "🍽 Sit down",
+     "text": "It's delicious. Nobody says anything. Someone passes you the salt. When you stand up, so do they, politely, and sit again when you've gone.",
+     "fx": [
+      {
+       "k": "heal",
+       "frac": 1
+      },
+      {
+       "k": "xp",
+       "n": 8
+      },
+      {
+       "k": "seed",
+       "id": "seventh_guest",
+       "days": 7
+      }
+     ]
+    },
+    {
+     "id": "toast",
+     "label": "🍷 Propose a toast",
+     "text": "“To absent friends,” you say. All six raise a glass. One of them has been holding a map.",
+     "fx": [
+      {
+       "k": "knowledge"
+      },
+      {
+       "k": "reveal",
+       "chance": 1
+      },
+      {
+       "k": "xp",
+       "n": 10
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "You propose it to the wrong six people.",
+     "failFight": {
+      "families": [
+       "undead"
+      ],
+      "kind": "combat"
+     }
+    },
+    {
+     "id": "silver",
+     "label": "🤏 Steal the silver",
+     "text": "Six skulls turn to follow the spoons.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 45,
+       "per": 18
+      },
+      {
+       "k": "tag",
+       "tag": "theft"
+      }
+     ],
+     "check": {
+      "intent": "steal",
+      "skill": "AGI",
+      "risk": "medium"
+     },
+     "failText": "“Rude,” says one, standing up.",
+     "failFight": {
+      "families": [
+       "undead"
+      ],
+      "kind": "elite",
+      "lead": "The Host",
+      "mod": "hexer"
+     }
+    }
+   ]
+  },
+  "dun_child_map": {
+   "id": "dun_child_map",
+   "icon": "🗺",
+   "title": "A Child's Map",
+   "desc": "Pinned to the wall with a hairpin: a crayon map. A purple dragon. A smiling sun. A very firm X. How it got down here is a question you put off.",
+   "options": [
+    {
+     "id": "take",
+     "label": "🗺 Take the map",
+     "text": "You fold it carefully. The X is pressed so hard it has gone through the paper.",
+     "fx": [
+      {
+       "k": "xp",
+       "n": 6
+      },
+      {
+       "k": "seed",
+       "id": "child_map_due",
+       "days": 7
+      }
+     ]
+    },
+    {
+     "id": "compare",
+     "label": "🔍 Compare it with where you are",
+     "text": "The purple bit is a corridor. This corridor. The sun has a door behind it.",
+     "fx": [
+      {
+       "k": "reveal",
+       "chance": 1
+      },
+      {
+       "k": "knowledge"
+      }
+     ],
+     "check": {
+      "intent": "search",
+      "skill": "INT",
+      "risk": "medium"
+     },
+     "failText": "You turn it every way but one.",
+     "failFx": [
+      {
+       "k": "xp",
+       "n": 3
+      }
+     ]
+    },
+    {
+     "id": "add",
+     "label": "🖍 Draw yourself in",
+     "text": "There's a crayon. You give yourself a big sword. You feel braver for it, honestly.",
+     "fx": [
+      {
+       "k": "boon",
+       "name": "Crayon courage",
+       "fx": [
+        "atk_1",
+        "power_1"
+       ],
+       "days": 5
+      },
+      {
+       "k": "trust",
+       "id": "all",
+       "n": 5
+      }
+     ]
+    }
+   ]
+  },
+  "dun_toymaker": {
+   "id": "dun_toymaker",
+   "icon": "🧸",
+   "title": "The Toymaker's Bench",
+   "desc": "A hundred clockwork soldiers stand in rows, all but one wound down. The one is marching, very slowly, into a wall.",
+   "options": [
+    {
+     "id": "wind",
+     "label": "🔧 Wind them all",
+     "text": "They wake, salute, and march off ahead of you. Farther in, you hear a small and terrible battle.",
+     "fx": [
+      {
+       "k": "boon",
+       "name": "Tin vanguard",
+       "fx": [
+        "tag_opener",
+        "power_1"
+       ],
+       "days": 2
+      },
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "lockpick",
+      "skill": "AGI",
+      "risk": "medium"
+     },
+     "failText": "You overwind the captain. The captain takes it badly.",
+     "failFx": [
+      {
+       "k": "hurt",
+       "frac": 0.2
+      }
+     ]
+    },
+    {
+     "id": "turn",
+     "label": "🤏 Turn the lost one around",
+     "text": "It marches past your boot, out of the door, and away. It's carrying a tiny gold key, and drops it on your foot.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 20,
+       "per": 9
+      },
+      {
+       "k": "xp",
+       "n": 6
+      },
+      {
+       "k": "tag",
+       "tag": "mercy"
+      }
+     ]
+    },
+    {
+     "id": "smash",
+     "label": "🔨 Break them for parts",
+     "text": "Brass, springs, and one small tin heart you wish you hadn't found.",
+     "fx": [
+      {
+       "k": "item",
+       "id": "iron_ore",
+       "n": 3
+      },
+      {
+       "k": "item",
+       "id": "mystic_dust",
+       "n": 1
+      },
+      {
+       "k": "gold",
+       "n": 10,
+       "per": 6
+      }
+     ]
+    }
+   ]
+  },
+  "dun_debt": {
+   "id": "dun_debt",
+   "icon": "🕳",
+   "title": "The Hole That Pays Interest",
+   "desc": "A neat round hole with a brass plate: DEPOSITS. Next to it, another: WITHDRAWALS. There is a queue rope, and a small bell.",
+   "options": [
+    {
+     "id": "deposit",
+     "label": "🪙 Drop in some gold",
+     "text": "You hear it land, much later. A receipt comes up, in lovely handwriting.",
+     "fx": [
+      {
+       "k": "seed",
+       "id": "hole_pays",
+       "days": 5
+      }
+     ],
+     "cost": [
+      40,
+      18
+     ]
+    },
+    {
+     "id": "reach",
+     "label": "🤏 Reach into Withdrawals",
+     "text": "You feel coins. You feel another hand, also reaching. You're quicker.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 35,
+       "per": 15
+      }
+     ],
+     "check": {
+      "intent": "steal",
+      "skill": "AGI",
+      "risk": "medium"
+     },
+     "failText": "The other hand is quicker, and holds on.",
+     "failFx": [
+      {
+       "k": "hurt",
+       "frac": 0.3
+      }
+     ]
+    },
+    {
+     "id": "bell",
+     "label": "🔔 Ring for service",
+     "text": "Someone comes. They are very sorry about the wait. They are not a someone you can describe.",
+     "fx": [
+      {
+       "k": "knowledge"
+      },
+      {
+       "k": "xp",
+       "n": 12
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "high"
+     },
+     "failText": "They are sorry about the wait. They are not sorry about anything else.",
+     "failFight": {
+      "families": [
+       "rift",
+       "undead"
+      ],
+      "kind": "elite",
+      "mod": "shielded",
+      "lead": "The Teller"
+     }
+    }
+   ]
+  },
+  "hole_pays": {
+   "id": "hole_pays",
+   "icon": "🕳",
+   "title": "Account Statement",
+   "desc": "A letter, in lovely handwriting, on your pillow. The window is locked. “Your deposit has matured. Kindly hold out both hands.”",
+   "options": [
+    {
+     "id": "hold",
+     "label": "🤲 Hold out both hands",
+     "text": "It's heavier than it was.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 100,
+       "per": 46
+      }
+     ]
+    },
+    {
+     "id": "leave",
+     "label": "🧾 Leave it in",
+     "text": "“Very wise,” says the letter, which did not say that a moment ago. The coins you do have seem to like you more.",
+     "fx": [
+      {
+       "k": "gift",
+       "name": "An account in good standing",
+       "fx": [
+        "save_1",
+        "check_1"
+       ]
+      },
+      {
+       "k": "gold",
+       "n": 20,
+       "per": 8
+      }
+     ]
+    }
+   ]
+  },
+  "q_mira": {
+   "id": "q_mira",
+   "icon": "🏹",
+   "title": "Find Tam",
+   "desc": "Mira puts a wooden whistle on the table. “Tam's. A peddler was selling it.” The peddler got it from a Black Hollow wagon driver, and the driver drinks here. She is already looking at the door.",
+   "options": [
+    {
+     "id": "drink",
+     "label": "🎭 Get the driver talking",
+     "text": "Four ales and he is proud of it. A quarry, north. They keep the ones who can dig.",
+     "fx": [
+      {
+       "k": "xp",
+       "n": 8
+      }
+     ],
+     "check": {
+      "intent": "deceive",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "He works out why you're asking. He tells you anyway, on the way out of the window.",
+     "failFx": [
+      {
+       "k": "hurt",
+       "frac": 0.1
+      }
+     ],
+     "nextAlways": "q_mira2"
+    },
+    {
+     "id": "knife",
+     "label": "⚔ Let Mira ask him",
+     "text": "She asks once. He has friends.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "combat"
+     },
+     "win": {
+      "text": "“The quarry,” he says, from the floor. “North. North!”",
+      "fx": [
+       {
+        "k": "xp",
+        "n": 8
+       }
+      ],
+      "next": "q_mira2"
+     }
+    }
+   ],
+   "who": "mira"
+  },
+  "q_mira2": {
+   "id": "q_mira2",
+   "icon": "🏹",
+   "title": "The Quarry",
+   "desc": "Forty people in chains, breaking stone. Tam is thinner than the picture she drew. He is also holding a whip, and he's wearing the gang's colours. He sees her, and goes the colour of the stone.",
+   "options": [
+    {
+     "id": "save",
+     "label": "💬 “Whatever they made you do. Come home.”",
+     "text": "The whip hits the ground. It takes her an hour to stop shaking and him a good deal longer. The forty walk out together.",
+     "fx": [
+      {
+       "k": "perk",
+       "id": "mira",
+       "perk": "mira_tam"
+      },
+      {
+       "k": "trust",
+       "id": "mira",
+       "n": 25
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 8
+      },
+      {
+       "k": "xp",
+       "n": 20
+      }
+     ],
+     "fight": {
+      "families": [
+       "bandit"
+      ],
+      "kind": "elite",
+      "mod": "bannerman",
+      "lead": "Overseer"
+     },
+     "win": {
+      "text": "The overseer had the keys. Tam puts down the whip, and unlocks every chain himself. That night there are two bows by the fire.",
+      "fx": [
+       {
+        "k": "perk",
+        "id": "mira",
+        "perk": "mira_tam"
+       },
+       {
+        "k": "trust",
+        "id": "mira",
+        "n": 25
+       },
+       {
+        "k": "rep",
+        "axis": "heroic",
+        "n": 10
+       },
+       {
+        "k": "xp",
+        "n": 20
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    },
+    {
+     "id": "revenge",
+     "label": "🗡 Give her the keys and look away",
+     "text": "She frees the forty. She doesn't free Tam. On the road back she says nothing at all, and when she shoots now she doesn't seem to aim.",
+     "fx": [
+      {
+       "k": "perk",
+       "id": "mira",
+       "perk": "mira_vengeance"
+      },
+      {
+       "k": "trust",
+       "id": "mira",
+       "n": 10
+      },
+      {
+       "k": "tag",
+       "tag": "cruelty"
+      },
+      {
+       "k": "xp",
+       "n": 20
+      },
+      {
+       "k": "gold",
+       "n": 25,
+       "per": 12
+      }
+     ]
+    },
+    {
+     "id": "sell",
+     "label": "🪙 Take the overseer's offer",
+     "text": "He offers you a cut to walk away. You look at the coins. When you look up, Mira has gone, and so has your good rope.",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 120,
+       "per": 50
+      },
+      {
+       "k": "leaves",
+       "id": "mira"
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": -15
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 8
+      }
+     ]
+    }
+   ],
+   "who": "mira"
+  },
+  "q_tomas": {
+   "id": "q_tomas",
+   "icon": "✝",
+   "title": "Atonement",
+   "desc": "Brother Tomas once had a cart, a warning, and one hour. He took the cart. Tonight a rider brings word that the dead of that village are walking, and they are asking for him by name.",
+   "options": [
+    {
+     "id": "go",
+     "label": "🕯 Go with him",
+     "text": "You stand in the square where the well was. They come out of the houses, quite slowly. They only want to look at him.",
+     "fx": [],
+     "nextAlways": "q_tomas2"
+    },
+    {
+     "id": "prepare",
+     "label": "🙏 Hold vigil with him first",
+     "text": "You sit up together. Toward dawn he tells you all of their names. There are sixty-one.",
+     "fx": [
+      {
+       "k": "trust",
+       "id": "tomas",
+       "n": 8
+      },
+      {
+       "k": "time",
+       "hours": 8
+      },
+      {
+       "k": "boon",
+       "name": "The long vigil",
+       "fx": [
+        "save_2",
+        "power_1"
+       ],
+       "days": 3
+      }
+     ],
+     "nextAlways": "q_tomas2"
+    }
+   ],
+   "who": "tomas"
+  },
+  "q_tomas2": {
+   "id": "q_tomas2",
+   "icon": "✝",
+   "title": "Sixty-One Names",
+   "desc": "The oldest of them holds out a hand. It isn't clear whether it's to take his or to take him.",
+   "options": [
+    {
+     "id": "names",
+     "label": "💬 “Say their names, Tomas.”",
+     "text": "He says all sixty-one. After each, somebody nods, and isn't there any more. At the last one he laughs out loud, and then sits down in the road and cries.",
+     "fx": [
+      {
+       "k": "perk",
+       "id": "tomas",
+       "perk": "tomas_forgiven"
+      },
+      {
+       "k": "trust",
+       "id": "tomas",
+       "n": 25
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": 10
+      },
+      {
+       "k": "xp",
+       "n": 22
+      }
+     ],
+     "check": {
+      "intent": "persuade",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "He gets to forty. Then his voice goes, and the rest come forward.",
+     "failFight": {
+      "families": [
+       "undead"
+      ],
+      "kind": "elite",
+      "mod": "hexer",
+      "lead": "The Miller"
+     },
+     "failWin": {
+      "text": "When it's over he says the last twenty-one names to the empty square. It isn't what he wanted. He carries it better, though.",
+      "fx": [
+       {
+        "k": "perk",
+        "id": "tomas",
+        "perk": "tomas_penance"
+       },
+       {
+        "k": "trust",
+        "id": "tomas",
+        "n": 15
+       },
+       {
+        "k": "xp",
+        "n": 20
+       }
+      ]
+     }
+    },
+    {
+     "id": "stand",
+     "label": "⚔ Stand between them",
+     "text": "They were good people. You remember that, and you do it anyway.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "undead"
+      ],
+      "kind": "elite",
+      "mod": "shielded",
+      "lead": "The Miller"
+     },
+     "win": {
+      "text": "Tomas buries them himself. He won't let you help with the digging. He'll never leave anyone behind again, and that includes you.",
+      "fx": [
+       {
+        "k": "perk",
+        "id": "tomas",
+        "perk": "tomas_penance"
+       },
+       {
+        "k": "trust",
+        "id": "tomas",
+        "n": 15
+       },
+       {
+        "k": "xp",
+        "n": 20
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    },
+    {
+     "id": "leave",
+     "label": "🚶 Tell him to walk away, again",
+     "text": "He looks at you for a long moment. “No,” he says, quite gently. “Not twice.” He goes down into the square alone. In the morning you find his book, on the well.",
+     "fx": [
+      {
+       "k": "leaves",
+       "id": "tomas"
+      },
+      {
+       "k": "gift",
+       "name": "Tomas's book",
+       "fx": [
+        "regen_1",
+        "save_1"
+       ]
+      },
+      {
+       "k": "rep",
+       "axis": "religious",
+       "n": -6
+      }
+     ]
+    }
+   ],
+   "who": "tomas"
+  },
+  "q_zed": {
+   "id": "q_zed",
+   "icon": "🃏",
+   "title": "The Debt",
+   "desc": "“So,” says Zed, “hypothetically.” The Silver Ledger has found out who emptied the Guildmaster's vault. Two collectors are at the bar. They're not drinking, and they would like a word with you, alone.",
+   "options": [
+    {
+     "id": "hear",
+     "label": "👂 Hear them out",
+     "text": "“We'd pay a great deal not to have to chase someone that small,” says the taller one.",
+     "fx": [],
+     "nextAlways": "q_zed2"
+    },
+    {
+     "id": "window",
+     "label": "🏃 Take Zed out of the window",
+     "text": "It is a small window. You're both very motivated.",
+     "fx": [
+      {
+       "k": "trust",
+       "id": "zed",
+       "n": 6
+      }
+     ],
+     "check": {
+      "intent": "climb",
+      "skill": "AGI",
+      "risk": "low"
+     },
+     "failText": "You get stuck. The collectors help you back in, very courteously.",
+     "nextAlways": "q_zed2"
+    }
+   ],
+   "who": "zed"
+  },
+  "q_zed2": {
+   "id": "q_zed2",
+   "icon": "🃏",
+   "title": "What He Actually Took",
+   "desc": "It wasn't gold. It was a ledger: names of people the Guild sold into the mines to settle debts. Zed's mother is on page four. “I was going to do something with it,” he says. “I just kept not doing it.”",
+   "options": [
+    {
+     "id": "publish",
+     "label": "📜 Nail it to every door in town",
+     "text": "By noon there's a crowd at the guildhall. By night there's a new Guildmaster, and nobody is looking for Zed at all.",
+     "fx": [
+      {
+       "k": "perk",
+       "id": "zed",
+       "perk": "zed_free"
+      },
+      {
+       "k": "trust",
+       "id": "zed",
+       "n": 25
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 10
+      },
+      {
+       "k": "faction",
+       "id": "merchants",
+       "n": -10
+      },
+      {
+       "k": "thread",
+       "n": -20
+      },
+      {
+       "k": "xp",
+       "n": 20
+      }
+     ],
+     "check": {
+      "intent": "sneak",
+      "skill": "AGI",
+      "risk": "medium"
+     },
+     "failText": "You get as far as the ninth door.",
+     "failFight": {
+      "families": [
+       "law",
+       "bandit"
+      ],
+      "kind": "elite",
+      "mod": "swift",
+      "lead": "Collector"
+     },
+     "failWin": {
+      "text": "You nail the tenth copy to the collector's hat. It gets read.",
+      "fx": [
+       {
+        "k": "perk",
+        "id": "zed",
+        "perk": "zed_free"
+       },
+       {
+        "k": "trust",
+        "id": "zed",
+        "n": 20
+       },
+       {
+        "k": "xp",
+        "n": 20
+       }
+      ]
+     }
+    },
+    {
+     "id": "blackmail",
+     "label": "🪙 Trade it for a favour",
+     "text": "The Guildmaster signs everything you put in front of them. The people on the list stay where they are. Zed counts the money twice, and doesn't spend it.",
+     "fx": [
+      {
+       "k": "perk",
+       "id": "zed",
+       "perk": "zed_favour"
+      },
+      {
+       "k": "trust",
+       "id": "zed",
+       "n": 8
+      },
+      {
+       "k": "gold",
+       "n": 80,
+       "per": 35
+      },
+      {
+       "k": "faction",
+       "id": "merchants",
+       "n": 12
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 6
+      },
+      {
+       "k": "xp",
+       "n": 16
+      }
+     ]
+    },
+    {
+     "id": "sell",
+     "label": "🪙 Hand him over",
+     "text": "The taller collector pays you in clean new coins. “Hypothetically,” says Zed, as they take his arms, “I'd have died for you.”",
+     "fx": [
+      {
+       "k": "gold",
+       "n": 150,
+       "per": 60
+      },
+      {
+       "k": "leaves",
+       "id": "zed"
+      },
+      {
+       "k": "faction",
+       "id": "merchants",
+       "n": 20
+      },
+      {
+       "k": "rep",
+       "axis": "criminal",
+       "n": 5
+      }
+     ]
+    }
+   ],
+   "who": "zed"
+  },
+  "q_korga": {
+   "id": "q_korga",
+   "icon": "🪓",
+   "title": "Clan's Honor",
+   "desc": "A warband is camped outside the town with Korga's clan mark painted out. They have sent a boy with a message: let the oathbreaker come and be named. “It's me,” says Korga. “I'm the oathbreaker. They were all exiled for it, and I let them be.”",
+   "options": [
+    {
+     "id": "walk",
+     "label": "🚶 Walk in beside her",
+     "text": "Nobody speaks. The chief is very old. She has Korga's eyes.",
+     "fx": [
+      {
+       "k": "trust",
+       "id": "korga",
+       "n": 6
+      }
+     ],
+     "nextAlways": "q_korga2"
+    },
+    {
+     "id": "train",
+     "label": "🥋 Spend the night at the pells",
+     "text": "You trade blows until neither of you can lift an arm. She laughs once. It's a start.",
+     "fx": [
+      {
+       "k": "boon",
+       "name": "Sore arms, steady hands",
+       "fx": [
+        "atk_1",
+        "power_1"
+       ],
+       "days": 3
+      },
+      {
+       "k": "time",
+       "hours": 8
+      }
+     ],
+     "nextAlways": "q_korga2"
+    }
+   ],
+   "who": "korga"
+  },
+  "q_korga2": {
+   "id": "q_korga2",
+   "icon": "🪓",
+   "title": "To Be Named",
+   "desc": "“Say what you did,” says the chief, “or fight like you didn't.” Forty axes go quiet.",
+   "options": [
+    {
+     "id": "truth",
+     "label": "💬 “Tell them, Korga.”",
+     "text": "She tells them, all of it, and doesn't dress it up. The chief hits her once, very hard. Then she picks up a brush and paints the mark back on every shield in the camp.",
+     "fx": [
+      {
+       "k": "perk",
+       "id": "korga",
+       "perk": "korga_truth"
+      },
+      {
+       "k": "trust",
+       "id": "korga",
+       "n": 25
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 6
+      },
+      {
+       "k": "xp",
+       "n": 22
+      },
+      {
+       "k": "tag",
+       "tag": "honesty"
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "label": "⚔ Stand as her second",
+     "text": "The clan sends its best. That is the compliment.",
+     "fx": [],
+     "fight": {
+      "families": [
+       "bandit",
+       "beast"
+      ],
+      "kind": "elite",
+      "mod": "bannerman",
+      "lead": "Clan's Best"
+     },
+     "win": {
+      "text": "“You fight like someone with a name,” says the chief, and gives her one.",
+      "fx": [
+       {
+        "k": "perk",
+        "id": "korga",
+        "perk": "korga_honor"
+       },
+       {
+        "k": "trust",
+        "id": "korga",
+        "n": 20
+       },
+       {
+        "k": "rep",
+        "axis": "adventurer",
+        "n": 8
+       },
+       {
+        "k": "xp",
+        "n": 22
+       },
+       {
+        "k": "gear"
+       }
+      ]
+     }
+    },
+    {
+     "id": "lie",
+     "label": "🎭 Blame it on a dead man",
+     "text": "It works. The clan has its honour back, and a name to curse. Korga thanks you, and sleeps on the far side of the fire.",
+     "fx": [
+      {
+       "k": "perk",
+       "id": "korga",
+       "perk": "korga_honor"
+      },
+      {
+       "k": "trust",
+       "id": "korga",
+       "n": -15
+      },
+      {
+       "k": "tag",
+       "tag": "lie"
+      },
+      {
+       "k": "xp",
+       "n": 14
+      },
+      {
+       "k": "gold",
+       "n": 40,
+       "per": 18
+      }
+     ],
+     "check": {
+      "intent": "deceive",
+      "skill": "CHA",
+      "risk": "medium"
+     },
+     "failText": "The dead man's daughter is standing behind you.",
+     "failFx": [
+      {
+       "k": "leaves",
+       "id": "korga"
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": -8
+      }
+     ]
+    }
+   ],
+   "who": "korga"
+  },
+  "ending": {
+   "id": "ending",
+   "icon": "🌑",
+   "title": "The Last Star",
+   "desc": "The Starless One comes apart into the quiet it was made of. What's left is a door-shaped hole, and through it a throne, and it is empty, and it is exactly your size. Behind you, the world is waiting to find out what sort of person you were.",
+   "options": [
+    {
+     "id": "seal",
+     "label": "🚪 Close the door and go home",
+     "text": "You put your shoulder to it. It takes everything, and then a little more, and then it's just a wall. You walk back up into the morning.",
+     "fx": [
+      {
+       "k": "ending",
+       "id": "seal"
+      },
+      {
+       "k": "rep",
+       "axis": "heroic",
+       "n": 25
+      },
+      {
+       "k": "gift",
+       "name": "Doorkeeper",
+       "fx": [
+        "hpp_10",
+        "regen_1"
+       ]
+      }
+     ],
+     "sub": "Keep playing. The world is saved."
+    },
+    {
+     "id": "shatter",
+     "label": "💥 Break the throne",
+     "text": "It screams for a while. Afterwards the Rift is loose, deeper than before, and yours to hunt in. Somebody ought to.",
+     "fx": [
+      {
+       "k": "ending",
+       "id": "shatter"
+      },
+      {
+       "k": "gift",
+       "name": "Throne-breaker",
+       "fx": [
+        "power_2",
+        "crit_19"
+       ]
+      }
+     ],
+     "sub": "Keep playing. The Endless Rift starts ten floors deeper, with richer spoils."
+    },
+    {
+     "id": "sit",
+     "label": "👑 Sit down",
+     "text": "It is exactly your size.",
+     "fx": [
+      {
+       "k": "ending",
+       "id": "throne"
+      }
+     ],
+     "sub": "End this hero's story here. +40 Legacy Shards"
+    }
+   ]
+  }
+ },
+ "crises": {
+  "bandit_raid": "crisis_bandit_raid",
+  "goblin_war": "crisis_goblin_war",
+  "caravan_ambush": "crisis_caravan_ambush",
+  "crime_wave": "crisis_crime_wave",
+  "refugees": "crisis_refugees",
+  "plague": "crisis_plague",
+  "festival": "crisis_festival",
+  "trade_boom": "crisis_trade_boom",
+  "cult_ritual": "crisis_cult_ritual"
+ },
+ "road": [
+  "road_mule",
+  "road_stranger",
+  "road_deserter",
+  "road_river",
+  "road_duel",
+  "road_lights",
+  "road_inn",
+  "road_twins"
+ ],
+ "dungeon": [
+  "dun_borrowed_name",
+  "dun_bell",
+  "dun_warrant",
+  "dun_supper",
+  "dun_child_map",
+  "dun_toymaker",
+  "dun_debt"
+ ],
+ "companionQuests": {
+  "mira": "q_mira",
+  "tomas": "q_tomas",
+  "zed": "q_zed",
+  "korga": "q_korga"
+ },
+ "companionTalk": {
+  "mira": "her brother Tam, and the tune he used to whistle",
+  "tomas": "a village he should have warned",
+  "zed": "what he'll do when the debt is paid",
+  "korga": "her clan, and the songs they no longer sing about her"
+ },
+ "perks": {
+  "mira_tam": {
+   "name": "Two Bows",
+   "desc": "Mira hits harder and crits on 19–20. You get +1 to attack rolls while she's with you.",
+   "self": [
+    "power_2",
+    "crit_19"
+   ],
+   "hero": [
+    "atk_1"
+   ]
+  },
+  "mira_vengeance": {
+   "name": "Nothing Left to Lose",
+   "desc": "Mira deals much more damage and heals from it.",
+   "self": [
+    "power_4",
+    "lifesteal_15"
+   ],
+   "hero": []
+  },
+  "tomas_forgiven": {
+   "name": "Forgiven",
+   "desc": "You and Tomas both regain 2 HP each turn.",
+   "self": [
+    "regen_2",
+    "save_2"
+   ],
+   "hero": [
+    "regen_2"
+   ]
+  },
+  "tomas_penance": {
+   "name": "Still Paying",
+   "desc": "Tomas has 25% more HP and shields others from blows. You get +2 to saving throws.",
+   "self": [
+    "hpp_25",
+    "tag_protector"
+   ],
+   "hero": [
+    "save_2"
+   ]
+  },
+  "zed_free": {
+   "name": "Clear Ledger",
+   "desc": "Zed hits harder, with poison. You deal +1 damage while he's with you.",
+   "self": [
+    "power_3",
+    "tag_venom"
+   ],
+   "hero": [
+    "power_1"
+   ]
+  },
+  "zed_favour": {
+   "name": "Owed a Favour",
+   "desc": "Zed crits on 19–20. Merchants give you better prices while he's with you.",
+   "self": [
+    "crit_19",
+    "power_1"
+   ],
+   "hero": []
+  },
+  "korga_truth": {
+   "name": "Nothing to Hide",
+   "desc": "Korga hits much harder and is harder to hit. You deal +1 damage while she's with you.",
+   "self": [
+    "power_4",
+    "ac_2"
+   ],
+   "hero": [
+    "power_1"
+   ]
+  },
+  "korga_honor": {
+   "name": "Named Again",
+   "desc": "Korga has 30% more HP. You get +1 AC while she's with you.",
+   "self": [
+    "hpp_30",
+    "power_2"
+   ],
+   "hero": [
+    "ac_1"
+   ]
+  }
+ },
+ "relics": {
+  "dented_horn": {
+   "name": "Dented Horn",
+   "icon": "📯",
+   "boss": "goblin_king",
+   "desc": "A loyal goblin guard joins you at the start of every battle.",
+   "fx": [
+    "tag_horn"
+   ]
+  },
+  "cowards_crown": {
+   "name": "Coward's Crown",
+   "icon": "👑",
+   "boss": "goblin_king",
+   "desc": "+4 AC while you're below half health.",
+   "fx": [
+    "tag_crown"
+   ]
+  },
+  "grists_hook": {
+   "name": "Grist's Hook",
+   "icon": "🪝",
+   "boss": "bandit_chief",
+   "desc": "Your first weapon hit in each battle deals 2d6 plus your level in extra damage.",
+   "fx": [
+    "tag_opener"
+   ]
+  },
+  "butchers_apron": {
+   "name": "Butcher's Apron",
+   "icon": "🥩",
+   "boss": "bandit_chief",
+   "desc": "Heal 12% of your max HP whenever you kill a foe.",
+   "fx": [
+    "tag_feast"
+   ]
+  },
+  "silk_gland": {
+   "name": "Silk Gland",
+   "icon": "🕸",
+   "boss": "spider_queen",
+   "desc": "Your weapon hits have a 25% chance to Restrain (10% on bosses).",
+   "fx": [
+    "tag_webbing"
+   ]
+  },
+  "brood_fang": {
+   "name": "Brood Fang",
+   "icon": "🦷",
+   "boss": "spider_queen",
+   "desc": "Your weapon hits have a 35% chance to Poison. You're immune to poison.",
+   "fx": [
+    "tag_venom",
+    "imm_poison"
+   ]
+  },
+  "cracked_phylactery": {
+   "name": "Cracked Phylactery",
+   "icon": "⚱",
+   "boss": "lich",
+   "desc": "Once per battle, a blow that would drop you leaves you at a quarter of your HP instead.",
+   "fx": [
+    "tag_phylactery"
+   ]
+  },
+  "pale_ring": {
+   "name": "The Pale Ring",
+   "icon": "💍",
+   "boss": "lich",
+   "desc": "Killing a foe gives back some of your class resource.",
+   "fx": [
+    "tag_pale_ring"
+   ]
+  },
+  "ice_heart": {
+   "name": "Heart of Ice",
+   "icon": "💠",
+   "boss": "frostmaw",
+   "desc": "The first two hits you take in each battle deal half damage.",
+   "fx": [
+    "tag_ice_heart"
+   ]
+  },
+  "winter_fang": {
+   "name": "Winter Fang",
+   "icon": "❄",
+   "boss": "frostmaw",
+   "desc": "Your weapon hits deal +1d6 cold damage. You resist cold.",
+   "fx": [
+    "onhit_1d6_cold",
+    "res_cold"
+   ]
+  },
+  "third_verse": {
+   "name": "The Third Verse",
+   "icon": "🎼",
+   "boss": "high_priest",
+   "desc": "On every third round, all foes take 1d10 plus your level in necrotic damage.",
+   "fx": [
+    "tag_hymn"
+   ]
+  },
+  "broken_hymnal": {
+   "name": "Broken Hymnal",
+   "icon": "📕",
+   "boss": "high_priest",
+   "desc": "Your abilities cost 1 less (never below 1).",
+   "fx": [
+    "tag_hymnal"
+   ]
+  },
+  "ember_wing": {
+   "name": "Ember Wing",
+   "icon": "🪽",
+   "boss": "cinderwing",
+   "desc": "+2 speed. You float over ground hazards and never provoke opportunity attacks.",
+   "fx": [
+    "speed_2",
+    "tag_winged"
+   ]
+  },
+  "dragon_scale": {
+   "name": "Dragon Scale",
+   "icon": "🐉",
+   "boss": "cinderwing",
+   "desc": "You're immune to fire, and melee attackers take 4 damage.",
+   "fx": [
+    "imm_fire",
+    "thorns_4"
+   ]
+  },
+  "dead_star": {
+   "name": "Dead Star",
+   "icon": "✴",
+   "boss": "starless_one",
+   "desc": "You crit on 18–20.",
+   "fx": [
+    "crit_18"
+   ]
+  },
+  "unlit_mirror": {
+   "name": "The Unlit Mirror",
+   "icon": "🪞",
+   "boss": "starless_one",
+   "desc": "Your own reflection fights beside you in every battle.",
+   "fx": [
+    "tag_mirror"
+   ]
+  }
+ },
+ "omens": {
+  "blood_moon": {
+   "name": "Blood Moon",
+   "icon": "🌕",
+   "desc": "Foes have 15% more HP and carry 40% more gold.",
+   "foeHp": 1.15,
+   "gold": 1.4
+  },
+  "wild_magic": {
+   "name": "Wild Magic",
+   "icon": "🌀",
+   "desc": "Each round something strange happens to somebody. +25% XP.",
+   "xp": 1.25
+  },
+  "whetstone": {
+   "name": "Whetstone Wind",
+   "icon": "🗡",
+   "desc": "Everyone crits on 18–20, you and your foes alike.",
+   "crit": 18
+  },
+  "flooded": {
+   "name": "Flooded Halls",
+   "icon": "💧",
+   "desc": "Water lies everywhere. Cold freezes, lightning leaps.",
+   "surface": "water"
+  },
+  "smoke": {
+   "name": "Choking Smoke",
+   "icon": "🌫",
+   "desc": "Ranged weapon shots past 4 squares have disadvantage. +25% gold.",
+   "gold": 1.25
+  },
+  "hallowed": {
+   "name": "Hallowed Ground",
+   "icon": "🕊",
+   "desc": "You recover 45% of your HP after each win instead of 25%, but there's 30% less gold.",
+   "breather": 0.45,
+   "gold": 0.7
+  },
+  "frenzied": {
+   "name": "Frenzy",
+   "icon": "💢",
+   "desc": "Every hit in here deals 2 more damage, whoever lands it.",
+   "xp": 1.15
+  },
+  "unspoiled": {
+   "name": "Unspoiled",
+   "icon": "💎",
+   "desc": "Nobody has looted this place. Chests hold twice the gold, but foes have 10% more HP.",
+   "chest": 2,
+   "foeHp": 1.1
+  }
+ },
+ "eliteMods": {
+  "shielded": {
+   "name": "Shielded",
+   "icon": "🛡",
+   "desc": "A shield absorbs damage before its HP does."
+  },
+  "vampiric": {
+   "name": "Vampiric",
+   "icon": "🩸",
+   "desc": "Heals for half the damage it deals."
+  },
+  "volatile": {
+   "name": "Volatile",
+   "icon": "💥",
+   "desc": "Explodes when it dies, burning anyone next to it."
+  },
+  "hexer": {
+   "name": "Hexing",
+   "icon": "🧿",
+   "desc": "Its hits often leave you Weakened."
+  },
+  "bannerman": {
+   "name": "Warlord",
+   "icon": "🚩",
+   "desc": "While it stands, its allies are Empowered. Kill it first."
+  },
+  "swift": {
+   "name": "Swift",
+   "icon": "💨",
+   "desc": "Acts twice a turn, but has less HP."
+  }
+ },
+ "home": {
+  "hearth": {
+   "name": "Hearth",
+   "icon": "🔥",
+   "desc": [
+    "Rest here for free, as well as at the inn.",
+    "Resting also gives +8% max HP for 5 days.",
+    "Resting also gives +15% max HP for 5 days."
+   ]
+  },
+  "garden": {
+   "name": "Herb Garden",
+   "icon": "🌿",
+   "desc": [
+    "Grows 1 Health Potion every 3 days.",
+    "Grows 2 every 3 days.",
+    "Grows 2 Greater Health Potions every 3 days."
+   ]
+  },
+  "forge": {
+   "name": "Private Forge",
+   "icon": "⚒",
+   "desc": [
+    "Gear can be upgraded to +6.",
+    "Gear can be upgraded to +7.",
+    "Gear can be upgraded to +8."
+   ]
+  },
+  "yard": {
+   "name": "Training Yard",
+   "icon": "🥋",
+   "desc": [
+    "Companions gain 10% HP.",
+    "Companions also deal +1 damage.",
+    "Companions gain 20% HP and deal +2 damage."
+   ]
+  },
+  "trophy": {
+   "name": "Trophy Hall",
+   "icon": "🏆",
+   "desc": [
+    "+5% gold from battles.",
+    "Wear a third relic.",
+    "+15% gold and +10% XP from battles."
+   ]
+  },
+  "tower": {
+   "name": "Watchtower",
+   "icon": "🗼",
+   "desc": [
+    "+1 to every check you make in town and on the road.",
+    "+2 to those checks.",
+    "+3 to those checks, and no more road ambushes."
+   ]
+  }
+ },
+ "homeCosts": [
+  250,
+  900,
+  2600
+ ],
+ "legacy": {
+  "purse": {
+   "name": "Old Purse",
+   "desc": "Start with 40 more gold.",
+   "costs": [
+    4,
+    7,
+    10
+   ]
+  },
+  "satchel": {
+   "name": "Healer's Satchel",
+   "desc": "Start with one more Health Potion.",
+   "costs": [
+    4,
+    7,
+    10
+   ]
+  },
+  "hardy": {
+   "name": "Hardy Stock",
+   "desc": "+4 max HP.",
+   "costs": [
+    8,
+    14,
+    20
+   ]
+  },
+  "scholar": {
+   "name": "Well Read",
+   "desc": "+1 to every skill check.",
+   "costs": [
+    15
+   ]
+  },
+  "heirloom": {
+   "name": "Heirloom",
+   "desc": "Your starting weapon has a magical affix.",
+   "costs": [
+    12
+   ]
+  },
+  "friend": {
+   "name": "Old Friend",
+   "desc": "Your first companion joins for free.",
+   "costs": [
+    12
+   ]
+  },
+  "spark": {
+   "name": "Relic Hunter",
+   "desc": "Start with a random boss relic.",
+   "costs": [
+    30
+   ]
+  }
+ },
+ "oaths": {
+  "frail": {
+   "name": "Oath of Glass",
+   "desc": "You have 25% less HP."
+  },
+  "dread": {
+   "name": "Oath of Dread",
+   "desc": "Every foe has 20% more HP."
+  },
+  "alone": {
+   "name": "Oath of Solitude",
+   "desc": "No companions."
+  },
+  "want": {
+   "name": "Oath of Want",
+   "desc": "Shops charge double."
+  }
+ },
+ "rift": [
+  {
+   "id": "edge",
+   "name": "Keen Edge",
+   "desc": "+2 damage",
+   "fx": [
+    "power_2"
+   ]
+  },
+  {
+   "id": "aim",
+   "name": "Steady Hand",
+   "desc": "+2 to attack rolls",
+   "fx": [
+    "atk_2"
+   ]
+  },
+  {
+   "id": "hide",
+   "name": "Thick Hide",
+   "desc": "+1 AC",
+   "fx": [
+    "ac_1"
+   ]
+  },
+  {
+   "id": "blood",
+   "name": "Warm Blood",
+   "desc": "Regain 2 HP each turn",
+   "fx": [
+    "regen_2"
+   ]
+  },
+  {
+   "id": "thirst",
+   "name": "Thirst",
+   "desc": "Heal 10% of the damage you deal",
+   "fx": [
+    "lifesteal_10"
+   ]
+  },
+  {
+   "id": "luck",
+   "name": "Bad Star",
+   "desc": "Crit on 19–20 (18–20 if you already do)",
+   "fx": [
+    "crit_19"
+   ]
+  },
+  {
+   "id": "fire",
+   "name": "Coal Heart",
+   "desc": "Weapon hits deal +1d6 fire",
+   "fx": [
+    "onhit_1d6_fire"
+   ]
+  },
+  {
+   "id": "spines",
+   "name": "Spines",
+   "desc": "Melee attackers take 3 damage",
+   "fx": [
+    "thorns_3"
+   ]
+  },
+  {
+   "id": "vast",
+   "name": "Vast",
+   "desc": "+15% max HP",
+   "fx": [
+    "hpp_15"
+   ]
+  },
+  {
+   "id": "feast",
+   "name": "Feast",
+   "desc": "Heal 12% of your max HP on every kill",
+   "fx": [
+    "tag_feast"
+   ]
+  },
+  {
+   "id": "web",
+   "name": "Web-Fingered",
+   "desc": "Weapon hits may Restrain",
+   "fx": [
+    "tag_webbing"
+   ]
+  },
+  {
+   "id": "will",
+   "name": "Iron Thought",
+   "desc": "+3 to saving throws",
+   "fx": [
+    "save_3"
+   ]
+  },
+  {
+   "id": "rest",
+   "name": "A Quiet Corner",
+   "desc": "Heal fully, right now",
+   "fx": []
+  },
+  {
+   "id": "hoard",
+   "name": "Hoard",
+   "desc": "Take gold and Mystic Dust now",
+   "fx": []
+  }
+ ],
+ "standing": [
+  {
+   "faction": "wardens",
+   "at": 25,
+   "desc": "The healer treats you for half price."
+  },
+  {
+   "faction": "merchants",
+   "at": 25,
+   "desc": "10% off in every shop."
+  },
+  {
+   "faction": "bandits",
+   "at": 25,
+   "desc": "No more ambushes on the road."
+  },
+  {
+   "faction": "paleCourt",
+   "at": 15,
+   "desc": "Resurrection costs half as much."
+  },
+  {
+   "faction": "goblins",
+   "at": 20,
+   "desc": "Clan smiths pay 25% more for what you sell."
+  }
+ ]
+}

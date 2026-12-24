@@ -17,11 +17,11 @@
   { "id": "cloth_robe", "name": "Cloth Robe", "type": "armor", "slot": "armor", "base_value": 15, "tier": 1, "rarity": "common", "ac": 1, "durability": 30, "desc": "Embroidered with faint sigils." },
   { "id": "leather_armor", "name": "Leather Armor", "type": "armor", "slot": "armor", "base_value": 30, "tier": 1, "rarity": "common", "ac": 2, "durability": 40, "desc": "Boiled leather, supple." },
   { "id": "chain_shirt", "name": "Chain Shirt", "type": "armor", "slot": "armor", "base_value": 60, "tier": 1, "rarity": "common", "ac": 3, "durability": 45, "desc": "A mail shirt, snug and loud." },
-  { "id": "studded_leather", "name": "Studded Leather", "type": "armor", "slot": "armor", "base_value": 90, "tier": 2, "rarity": "uncommon", "ac": 3, "durability": 50, "special_effects": ["agile"], "desc": "Light armor for nimble fighters." },
+  { "id": "studded_leather", "name": "Studded Leather", "type": "armor", "slot": "armor", "base_value": 90, "tier": 2, "rarity": "uncommon", "ac": 3, "durability": 50, "special_effects": ["agile"], "desc": "Light armor for nimble fighters. +1 speed, +2 initiative." },
   { "id": "chain_mail", "name": "Chain Mail", "type": "armor", "slot": "armor", "base_value": 150, "tier": 2, "rarity": "uncommon", "ac": 4, "durability": 55, "desc": "Interlocking rings of iron." },
   { "id": "splint_mail", "name": "Splint Mail", "type": "armor", "slot": "armor", "base_value": 320, "tier": 3, "rarity": "uncommon", "ac": 5, "durability": 65, "desc": "Strips of steel over padded cloth." },
   { "id": "plate_armor", "name": "Plate Armor", "type": "armor", "slot": "armor", "base_value": 650, "tier": 4, "rarity": "rare", "ac": 6, "durability": 80, "desc": "Full plate, mirror polished." },
-  { "id": "mythril_mail", "name": "Mythril Mail", "type": "armor", "slot": "armor", "base_value": 1500, "tier": 5, "rarity": "epic", "ac": 7, "durability": 100, "special_effects": ["agile"], "desc": "Light as silk, hard as truth." },
+  { "id": "mythril_mail", "name": "Mythril Mail", "type": "armor", "slot": "armor", "base_value": 1500, "tier": 5, "rarity": "epic", "ac": 7, "durability": 100, "special_effects": ["agile"], "desc": "Light as silk, hard as truth. +1 speed, +2 initiative." },
 
   { "id": "ring_of_vigor", "name": "Ring of Vigor", "type": "trinket", "slot": "trinket", "base_value": 150, "tier": 2, "rarity": "uncommon", "special_effects": ["vigor_8"], "desc": "+8 max HP." },
   { "id": "thorn_amulet", "name": "Amulet of Thorns", "type": "trinket", "slot": "trinket", "base_value": 200, "tier": 2, "rarity": "uncommon", "special_effects": ["thorns_3"], "desc": "Melee attackers take 3 damage." },

@@ -230,7 +230,7 @@ const KITS: Record<string, Kit> = {
   },
 };
 export const hasKit = (id?: string) => !!id && !!KITS[id];
-const verseNeed = (cs: CombatState, c: Combatant) => Math.round(c.maxHp * (0.08 + 0.015 * party(cs) + 0.03 * guardsUp(cs, c)));
+const verseNeed = (cs: CombatState, c: Combatant) => Math.round(c.maxHp * (0.08 + 0.02 * guardsUp(cs, c)));
 const airNeed = (c: Combatant) => Math.round(c.maxHp * 0.15);
 
 /** Runs at the start of a boss's turn, before its ordinary attacks. */

@@ -4,6 +4,7 @@ import { D } from "./data";
 import { clamp } from "./engine";
 import { hashStr, seeded, type Rng } from "./rng";
 import { mkItem } from "./progression";
+import { standing } from "./perks";
 import type { GameState, ItemInst } from "./types";
 
 const STACKS = ["potion", "material", "key"];
@@ -63,11 +64,13 @@ export function regionMod(S: GameState, region: string) {
 export function merchantDiscount(S: GameState, region: string) {
   return clamp((S.rep.merchant + (S.rep.region[region] ?? 0) / 2) / 500, -0.15, 0.15);
 }
+/** Friends in the trade: guild standing, a deal struck, or a companion who is owed one. */
+const favour = (S: GameState) => (standing(S, "merchants") ? 0.1 : 0) + (S.player.boons.some((b) => b.fx.includes("tag_guildprice")) ? 0.1 : 0) + (S.party.some((p) => p.status === "active" && p.perk === "zed_favour") ? 0.1 : 0);
 export function priceOf(S: GameState, itemId: string, mode: "buy" | "sell", region: string, discount = 0, inst?: ItemInst): number {
   const def = D.items[itemId];
   const base = def.base_value * (1 + 0.5 * (inst?.up ?? 0)) + (inst?.affix ? 60 * D.rules.affixes[inst.affix].tier : 0);
-  if (mode === "buy") return Math.max(1, Math.round(base * regionMod(S, region) * (1 - merchantDiscount(S, region)) * (1 - discount)));
-  let v = base * D.rules.price.sell_ratio * (1 + merchantDiscount(S, region));
+  if (mode === "buy") return Math.max(1, Math.round(base * regionMod(S, region) * (1 - merchantDiscount(S, region)) * (1 - discount) * (1 - favour(S)) * (S.oaths.includes("want") ? 2 : 1)));
+  let v = base * D.rules.price.sell_ratio * (1 + merchantDiscount(S, region)) * (standing(S, "goblins") ? 1.25 : 1);
   if (inst && def.durability) v *= 0.5 + 0.5 * (inst.dur / def.durability);
   return Math.max(inst && def.type === "key" ? 0 : 1, Math.floor(v));
 }
@@ -86,6 +89,11 @@ export function shopStock(S: GameState, region: string): string[] {
   const prosperity = S.world[region]?.prosperity ?? 50;
   const n = clamp(Math.round(4 + prosperity / 15), 4, 11);
   return [...new Set([...consum.filter((id) => D.items[id].tier <= cap).slice(0, 6), ...gear.slice(0, n)])];
+}
+/** What a travelling merchant carries: a few potions and mostly gear. */
+export function wanderStock(S: GameState, region: string): string[] {
+  const all = shopStock(S, region), pots = all.filter((id) => D.items[id].type === "potion");
+  return [...pots.slice(0, 3), ...all.filter((id) => D.items[id].type !== "potion").slice(0, 4)];
 }
 export function buyItem(S: GameState, id: string, region: string, discount: number): { ok: boolean; msg: string } {
   const p = priceOf(S, id, "buy", region, discount);
@@ -117,6 +125,7 @@ export function repairItem(S: GameState, uid: string): { ok: boolean; msg: strin
   S.player.gold -= c; it.dur = D.items[it.id].durability;
   return { ok: true, msg: `${itemName(it)} repaired for ${c}g.` };
 }
+export const upgradeCap = (S: GameState) => D.rules.price.max_upgrade + (S.home.forge ?? 0);
 export function upgradeCost(i: ItemInst) {
   const d = D.items[i.id], p = D.rules.price;
   return { gold: Math.round(p.upgrade_base * Math.pow(p.upgrade_mult, i.up) * d.tier), ore: i.up + 2, dust: i.up >= 2 ? i.up - 1 : 0 };
@@ -124,12 +133,25 @@ export function upgradeCost(i: ItemInst) {
 export function upgradeItem(S: GameState, uid: string): { ok: boolean; msg: string } {
   const it = S.player.inventory.find((i) => i.uid === uid);
   if (!it || !["weapon", "armor"].includes(D.items[it.id].type)) return { ok: false, msg: "Cannot upgrade that." };
-  if (it.up >= D.rules.price.max_upgrade) return { ok: false, msg: "Already at maximum upgrade." };
+  if (it.up >= upgradeCap(S)) return { ok: false, msg: "Already at maximum upgrade." };
   const c = upgradeCost(it);
   if (S.player.gold < c.gold || countItem(S, "iron_ore") < c.ore || countItem(S, "mystic_dust") < c.dust) return { ok: false, msg: `Needs ${c.gold}g, ${c.ore} Iron Ore${c.dust ? `, ${c.dust} Mystic Dust` : ""}.` };
   S.player.gold -= c.gold; removeById(S, "iron_ore", c.ore); if (c.dust) removeById(S, "mystic_dust", c.dust);
   it.up++; it.dur = D.items[it.id].durability;
   return { ok: true, msg: `Forged ${itemName(it)}! Permanent +1 modifier.` };
+}
+// ----- Workbench: put a magical affix on gear, or swap it for another -----
+export function enchantCost(i: ItemInst) { const t = D.items[i.id].tier; return { gold: 50 + 50 * t * (i.affix ? 1.5 : 1), dust: t + 1 }; }
+export function enchantItem(S: GameState, uid: string, r: Rng): { ok: boolean; msg: string } {
+  const it = S.player.inventory.find((i) => i.uid === uid), def = it && D.items[it.id];
+  if (!it || !def?.slot) return { ok: false, msg: "Only gear can be enchanted." };
+  const c = enchantCost(it), old = it.affix;
+  const pool = Object.keys(D.rules.affixes).filter((k) => k !== old && D.rules.affixes[k].tier <= Math.max(1, Math.ceil(S.player.level / 3)) && D.rules.affixes[k].slots.includes(def.slot));
+  if (!pool.length) return { ok: false, msg: "Nothing more can be drawn out of it yet." };
+  if (S.player.gold < c.gold || countItem(S, "mystic_dust") < c.dust) return { ok: false, msg: `Needs ${c.gold}g and ${c.dust} Mystic Dust.` };
+  S.player.gold -= c.gold; removeById(S, "mystic_dust", c.dust);
+  it.affix = r.pick(pool);
+  return { ok: true, msg: `${itemName(it)}: ${D.rules.affixes[it.affix].desc}.` };
 }
 export function marketTick(S: GameState) {
   for (const r of Object.values(S.world)) {

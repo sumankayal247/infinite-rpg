@@ -46,7 +46,11 @@ function synth(kind: string) {
   g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.22);
 }
+/** Silenced while an outcome is settled behind rolling dice. */
+let hushed = false;
+export const hush = (on: boolean) => { hushed = on; };
 export function sfx(kind: string, rate = 1) {
+  if (hushed) return;
   if (!sfxOn) return;
   initAudio();
   if (!ctx || !master) return;

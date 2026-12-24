@@ -50,7 +50,7 @@ export function record(S: GameState, action: string, o: { location?: string; tar
     // compress oldest into campaign memory counters
     const old = S.ledger.splice(0, 60);
     const counts: Record<string, number> = {};
-    for (const x of old) counts[x.action] = (counts[x.action] ?? 0) + 1;
+    for (const x of old) { counts[x.action] = (counts[x.action] ?? 0) + 1; for (const t of x.tags) S.counters["arch_" + t] = (S.counters["arch_" + t] ?? 0) + 1; }
     const txt = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k}×${v}`).join(", ");
     addFact(S, { type: "history", subject: "player", object: "archive_" + old[0].day, text: `Days ${old[0].day}-${old[old.length - 1].day}: ${txt}`, priority: "MINOR" });
   }
@@ -65,7 +65,7 @@ const TITLES: { id: string; text: string; test: (S: GameState) => boolean }[] = 
   { id: "The Silver Tongue", text: "The Silver Tongue", test: (S) => S.stats.socialWins >= 5 },
   { id: "The Thief of Shadows", text: "The Thief", test: (S) => S.stats.steals >= 3 },
   { id: "Friend of Merchants", text: "Friend of Merchants", test: (S) => S.rep.merchant >= 35 },
-  { id: "Dragonbane", text: "Dragonbane", test: (S) => countTag(S, "boss_dragon") > 0 },
+  { id: "Dragonbane", text: "Dragonbane", test: (S) => countTag(S, "boss_cinderwing") > 0 },
   { id: "Delver", text: "the Delver", test: (S) => S.stats.cleared >= 3 },
   { id: "Infamous", text: "the Infamous", test: (S) => S.rep.criminal >= 40 },
   { id: "Champion of the Realm", text: "Champion of the Realm", test: (S) => S.stats.bossKills >= 4 && S.rep.heroic >= 30 },

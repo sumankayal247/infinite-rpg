@@ -7,6 +7,9 @@ import { calendar } from "@/game/calendar";
 import { repLabel } from "@/game/reputation";
 import { itemName } from "@/game/economy";
 import { attitude } from "@/game/npc";
+import { Relics, Gifts, HomeLine } from "./Adventures";
+import { studied } from "@/game/combat";
+import { masteryNames } from "@/game/progression";
 import { doEquip, doUnequip, abandonQuest } from "@/game/town";
 import { useItemOutside, openBuild, canBuild } from "@/game/controller";
 import { pressureLabel, activeThreads } from "@/game/director";
@@ -64,11 +67,14 @@ function Stats({ S }: { S: any }) {
       <h4>Derived</h4>
       <div className="row"><span>Max HP</span><span>{d.maxHp}</span></div><div className="row"><span>Armor Class</span><span>{d.ac}</span></div>
       <div className="row"><span>Attack bonus</span><span>+{d.atk}</span></div><div className="row"><span>Weapon</span><span>{d.weapon.dice}{d.weapon.bonus >= 0 ? "+" : ""}{d.weapon.bonus} {d.weapon.dtype}</span></div>
-      <div className="row"><span>Speed / Init</span><span>{d.speed} / {d.init >= 0 ? "+" : ""}{d.init}</span></div><div className="row"><span>Crit range</span><span>{d.critRange}-20</span></div>
+      <div className="row"><span>Speed / Init</span><span>{d.speed} / {d.init >= 0 ? "+" : ""}{d.init}</span></div><div className="row"><span>Crit range</span><span>{d.critRange < 20 ? `${d.critRange}–20` : "20"}</span></div>
       <h4>Gear</h4>
       {(["weapon", "armor", "trinket"] as const).map((s) => { const it = p.inventory.find((i: any) => i.uid === p.equip[s]); const def = it && D.items[it.id]; return <div className="row" key={s}><span>{s}: {it ? itemName(it) : "—"}{def?.durability ? <span className={it.dur <= 0 ? "bad" : "dim"}> ({it.dur}/{def.durability})</span> : null}</span>{it && <button className="btn sm quiet" aria-label={`Unequip ${s}`} onClick={() => doUnequip(s)}>×</button>}</div>; })}
       {p.wounds.length > 0 && <><h4>Wounds</h4>{p.wounds.map((w: string) => { const x = D.rules.wounds.find((q: any) => q.id === w); return <div key={w} className="bad">{x?.name}: {x?.desc}</div>; })}</>}
       {p.feats.length > 0 && <><h4>Feats</h4>{p.feats.map((f: string) => <div key={f}><span className="gold">{D.featMap[f].name}</span> <span className="dim">{D.featMap[f].desc}</span></div>)}</>}
+      {masteryNames(p).length > 0 && <><h4>Mastery</h4>{masteryNames(p).map((x) => <div key={x.name}><span className="gold">{x.name}</span> <span className="dim">{x.desc}</span></div>)}</>}
+      <Gifts S={S} />
+      <HomeLine S={S} />
       <h4>Resource</h4><div>{cls.resource.type}: {p.res}/{d.maxRes}</div>
       <button className="btn sm alt" style={{ marginTop: 8 }} disabled={!canBuild()} onClick={openBuild}>Build / Level-up</button>
     </div>
@@ -88,7 +94,8 @@ function Inv({ S }: { S: any }) {
   const items = [...S.player.inventory].sort((a: any, b: any) => (D.items[a.id].type > D.items[b.id].type ? 1 : -1));
   return (
     <div>
-      <div className="gold">Gold: {S.player.gold}g</div>
+      <div className="gold">Gold: {ui.frozen?.gold ?? S.player.gold}g</div>
+      <Relics S={S} />
       {items.map((it: any) => { const def = D.items[it.id]; const eq = Object.values(S.player.equip).includes(it.uid); return (
         <div key={it.uid} className="row" style={{ alignItems: "flex-start" }}>
           <span><span className={def.rarity === "rare" || def.rarity === "epic" ? "gold" : ""}>{itemName(it)}</span>{it.qty > 1 ? ` ×${it.qty}` : ""}{eq ? <span className="pill good">E</span> : null}{it.affix ? <span className="affix"><br />✧ {D.rules.affixes[it.affix]?.desc}</span> : null}{!eq && def.slot ? <Compare S={S} it={it} /> : null}<br /><span className="dim">{def.desc}{def.durability ? ` · ${it.dur}/${def.durability}` : ""}</span></span>
@@ -105,6 +112,7 @@ function Journal({ S }: { S: any }) {
     <div>
       <h4>Active quests</h4>
       {!act.length && <div className="dim">None. Visit the tavern board.</div>}
+      {S.party.filter((q: any) => q.status === "active" && q.questState === "active").map((q: any) => <div key={q.id} className="good">{q.name}: {q.quest}. They&apos;re waiting for you in town, under “Happening now”.</div>)}
       {act.map((q: any) => <div key={q.id} style={{ marginBottom: 6 }}><div className="gold">{q.title} <span className="pill">{q.state}</span></div><div className="dim">{q.desc}</div><div>{q.obj.type === "gather" || q.obj.count > 1 ? `Progress ${q.obj.progress}/${q.obj.count}` : q.outcome === "ready" ? "Objective complete" : "In progress"} · due day {q.deadline} ({q.deadline - day}d){q.outcome === "ready" && <span className="good"> · turn in at tavern</span>}</div>{ui.screen === "town" && <button className="btn sm danger" onClick={() => abandonQuest(q.id)}>Abandon</button>}</div>)}
       <h4>Story threads</h4>
       {activeThreads(S).map((t: any) => <div key={t.id} style={{ marginBottom: 4 }}><span className="gold">{t.title}</span> <span className="pill">{D.scales.indexOf(t.scale) >= 0 ? t.scale : "LOCAL"}</span> <span className="pill">{pressureLabel(t.pressure)} {Math.round(t.pressure)}</span><div className="dim">{t.known[t.known.length - 1]}</div></div>)}
@@ -124,7 +132,7 @@ function World({ S }: { S: any }) {
             <div className="dim">Controlled by {D.factionMap[w.controller]?.name} · pop {w.population.toLocaleString()}</div>
             <div>Prosperity {Math.round(w.prosperity)} · Danger {Math.round(w.danger)} · Crime {Math.round(w.crime)} · Stability {Math.round(w.stability)}</div>
             {wantedIn(S, r.id) > 0 && <div className="bad">Wanted level {wantedIn(S, r.id)}</div>}
-            {ev.map((e: any) => <div key={e.event_id} className="bad">⚑ {e.name} {e.status === "triggered" ? "(underway)" : `(day ${e.scheduled_day})`}</div>)}
+            {ev.map((e: any) => <div key={e.event_id} className={["festival", "trade_boom"].includes(e.template) ? "good" : "bad"}>⚑ {e.name} {e.status === "triggered" ? "(underway)" : `(day ${e.scheduled_day})`}</div>)}
             {w.changes.slice(-2).map((c: string, i: number) => <div key={i} className="dim">• {c}</div>)}
           </> : <div className="dim">Unexplored. {r.desc}</div>}
         </div>); })}
@@ -141,7 +149,8 @@ function Party({ S }: { S: any }) {
         <div className="row"><span>Trust</span><Bar v={p.trust} max={100} cls="gn" /></div><div className="row"><span>Loyalty</span><Bar v={p.loyalty} max={100} cls="mp" /></div><div className="row"><span>Morale</span><Bar v={p.morale} max={100} cls="xp" /></div>
         <div>Likes: {p.likes.join(", ")}<br />Dislikes: {p.dislikes.join(", ")}</div>
         <div className="dim">Concern: {p.concern}</div>
-        <div>Personal quest: {p.quest} ({p.questState}){p.secretKnown ? <span className="good"> · secret shared</span> : ""}</div>
+        {p.perk && <div className="good">✧ {D.adv.perks[p.perk].name}: {D.adv.perks[p.perk].desc}</div>}
+        <div>Personal quest: {p.quest} ({p.questState === "available" ? "they'll ask once they trust you, at 60" : p.questState}){p.secretKnown ? <span className="good"> · secret shared</span> : ""}</div>
       </div>)}
     </div>
   );
@@ -180,11 +189,11 @@ function Factions({ S }: { S: any }) {
   );
 }
 function Codex({ S }: { S: any }) {
-  const groups: Record<string, string> = { mon_: "Creatures", npc_: "People", loc_: "Locations", lore_: "Lore", sec_: "Secrets" };
+  const groups: Record<string, string> = { mon_: "Creatures", npc_: "People", loc_: "Locations", tale_: "Tales", lore_: "Lore", sec_: "Secrets" };
   const entries = Object.entries<string>(S.codex);
   return (
     <div>
-      {Object.entries(groups).map(([pre, name]) => { const e = entries.filter(([k]) => k.startsWith(pre)); return e.length ? <div key={pre}><h4>{name}</h4>{e.map(([k, v]) => <div key={k}>• {v}</div>)}</div> : null; })}
+      {Object.entries(groups).map(([pre, name]) => { const e = entries.filter(([k]) => k.startsWith(pre)); return e.length ? <div key={pre}><h4>{name}</h4>{e.map(([k, v]) => { const id = k.slice(4), n = pre === "mon_" ? S.bestiary[id] ?? 0 : 0, b = n ? studied(S, id) : 0; return <div key={k}>• {v}{n > 0 && <span className="dim"> · {n} slain{b ? "" : ", know them at 5"}</span>}{b > 0 && <span className="good"> +{b} damage</span>}</div>; })}</div> : null; })}
       <h4>Rumors</h4>{S.rumors.slice(-5).reverse().map((r: any) => <div key={r.id} className="dim">• “{r.text}” ({r.truth})</div>)}
       <h4>Legend</h4>{S.legend.slice(-8).reverse().map((l: any, i: number) => <div key={i}><span className="gold">Day {l.day}</span> {l.text}</div>)}
       {!entries.length && <div className="dim">The codex fills as you discover the world.</div>}

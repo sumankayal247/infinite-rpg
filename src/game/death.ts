@@ -4,8 +4,9 @@ import { D } from "./data";
 import { deriveStats } from "./engine";
 import { stream } from "./rng";
 import { countItem, removeById } from "./economy";
-import { newCharacter, mkItem } from "./progression";
+import { newCharacter, mkItem, refreshAbilities, settlePicks, MASTERY_LEVELS } from "./progression";
 import { record } from "./campaign";
+import { standing } from "./perks";
 import type { GameState } from "./types";
 
 export function addWound(S: GameState): string | null {
@@ -21,9 +22,9 @@ export function healWounds(S: GameState, all = false): number {
   S.player.wounds.splice(0, n);
   return n;
 }
-export const woundCost = (S: GameState) => Math.round(D.rules.price.heal_wound * (1 + S.player.level * 0.2));
+export const woundCost = (S: GameState) => Math.round(D.rules.price.heal_wound * (1 + S.player.level * 0.2) * (standing(S, "wardens") ? 0.5 : 1));
 export function resurrectCost(S: GameState) {
-  const base = Math.round(D.rules.price.resurrect_base * (1 + S.player.level * 0.5) * (1 + S.stats.deaths * 0.5));
+  const base = Math.round(D.rules.price.resurrect_base * (1 + S.player.level * 0.5) * (1 + S.stats.deaths * 0.5) * (standing(S, "paleCourt") ? 0.5 : 1));
   const first = S.stats.deaths === 0;
   const feather = countItem(S, "phoenix_feather") > 0;
   const full = feather ? Math.round(base * 0.35) : base;
@@ -48,13 +49,16 @@ export function resurrect(S: GameState): string[] {
   record(S, "resurrected", { tags: ["death", "resurrection"], direct: [`Cost ${c.gold} gold`], future: ["The Pale Court notes your return"] });
   return out;
 }
+const roman = (n: number) => { let s = ""; for (const [v, r] of [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]] as const) while (n >= v) { s += r; n -= v; } return s; };
 /** Campaign Legacy: an heir continues with a fraction of the legend. */
 export function makeHeir(S: GameState): void {
   const old = S.player;
-  const heir = newCharacter(old.classId, old.name.split(" ")[0] + " II");
+  const heir = newCharacter(old.classId, `${old.name.replace(/ [IVXL]+$/, "")} ${roman(old.heir + 2)}`);
   heir.heir = old.heir + 1;
   const lvl = Math.max(1, Math.floor(old.level / 2));
-  for (let l = 1; l < lvl; l++) { heir.level++; heir.points += 2; if (heir.level % 2 === 0) heir.featPicks++; }
+  for (let l = 1; l < lvl; l++) { heir.level++; heir.points += 2; if (heir.level % 2 === 0) heir.featPicks++; if (MASTERY_LEVELS.includes(heir.level)) heir.masteryPicks++; }
+  refreshAbilities(heir); settlePicks(heir);
+  heir.relics = [...old.relics]; heir.worn = old.worn.slice(0, 1);
   heir.gold = Math.floor(old.gold * 0.5);
   const best = old.inventory.filter((i) => D.items[i.id].slot).sort((a, b) => D.items[b.id].tier - D.items[a.id].tier)[0];
   if (best) { const k = mkItem(best.id, 1, Math.max(0, best.up - 1)); heir.inventory.push(k); heir.equip[D.items[best.id].slot as "weapon"] = k.uid; }

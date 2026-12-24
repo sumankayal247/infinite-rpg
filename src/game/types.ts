@@ -11,12 +11,20 @@ export interface Character {
   abilities: string[]; noncombat: string[]; wounds: string[]; gold: number;
   inventory: ItemInst[]; equip: { weapon?: string; armor?: string; trinket?: string };
   respecs: number; heir: number;
+  /** Boss relics owned, and the two (or three) being worn. */
+  relics: string[]; worn: string[];
+  /** Lasting or temporary gifts: effect strings such as "vigor_8". `source` says when they end. */
+  boons: { id: string; name: string; fx: string[]; source: string }[];
+  /** Ability upgrades chosen at levels 6, 9, 12 and 15. */
+  mastery: Record<string, string[]>; masteryPicks: number;
 }
 export interface Companion {
   id: string; name: string; classId: string; race: string; level: number; hp: number;
   trust: number; loyalty: number; morale: number; traits: string[]; goal: string; likes: string[]; dislikes: string[];
   fears: string[]; secret: string; secretKnown: boolean; quest: string; questState: string;
   status: "active" | "left" | "rival"; concern: string; relations: Record<string, number>; joinedDay: number;
+  /** Earned by finishing their personal quest. */
+  perk?: string; yard?: number;
 }
 export interface NpcRel { trust: number; respect: number; fear: number; affection: number; hostility: number; debt: number }
 export interface Npc {
@@ -32,7 +40,7 @@ export interface DNode {
 export interface Dungeon {
   id: string; name: string; region: string; template: string; seed: number; biome: string; theme: string;
   faction: string; boss: string; level: number; nodes: DNode[]; pos: string; knowledge: { text: string; effect: string; found: boolean }[];
-  cleared: boolean; clearedDay: number; visits: number; reoccupied: number; discovered: boolean; destroyed: boolean; procedural: boolean;
+  cleared: boolean; clearedDay: number; visits: number; reoccupied: number; discovered: boolean; destroyed: boolean; procedural: boolean; omen?: string;
 }
 export interface RegionState {
   id: string; population: number; prosperity: number; danger: number; crime: number; stability: number;
@@ -90,14 +98,27 @@ export interface GameState {
   stats: { kills: number; crits: number; socialWins: number; steals: number; combats: number; rooms: number; cleared: number; bossKills: number; deaths: number; revives: number };
   counters: Record<string, number>; summary: string; settings: { death: string };
   /** A battle in progress, saved every action so quitting never escapes it. */
-  fight?: { cs: any; target: string | null; biome: string; kind: string; nodeId?: string; won?: boolean };
+  fight?: { cs: any; target: string | null; biome: string; kind: string; nodeId?: string; won?: boolean; win?: Aftermath };
+  /** A fight the player has earned but not started yet. Saved so that reloading cannot dodge it. */
+  owed?: { nodeId?: string; npcId?: string; label?: string; win?: Aftermath; foes?: FightSpec };
+  bestiary: Record<string, number>;
+  /** Consequences waiting for their day. */
+  seeds: { id: string; day: number; name?: string }[];
+  home: Record<string, number>;
+  rift: { floor: number; best: number; active: boolean; offer: string[] | null };
+  oaths: string[];
 }
 
+/** What a fight is worth beyond its loot. Plain data, because it is saved with the fight. */
+export interface Aftermath { text: string; fx: any[]; level: number; npcId?: string; next?: string; who?: string }
+export interface FightSpec { ids?: string[]; families?: string[]; kind?: "combat" | "elite" | "guards"; mod?: string; lead?: string; solo?: boolean; nemesisId?: string }
 export interface Meta {
   runs: number; bestLevel: number; bestDays: number; totalKills: number; shards: number; unlockedClasses: string[]; achievements: string[];
   markov: Record<string, Record<string, number>>; classPicks: Record<string, number>; errors: string[]; borders: string[];
   totals: { combats: number; crits: number; social: number; steals: number; cleared: number; revives: number; days: number };
   behavior: Record<string, number>;
+  /** Legacy boons bought with shards. */
+  boons: Record<string, number>; riftBest: number; endings: string[];
 }
 
 export interface Settings { crt: boolean; textScale: number; typing: boolean; sound: boolean; music: boolean; ai: boolean; shake: boolean; border: string; speed: number; math: boolean }

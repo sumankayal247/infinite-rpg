@@ -26,11 +26,13 @@ export const D: any = {
   threads: [],
   encounters: {},
   fallback: {},
+  /** Town events, road events, relics, omens and the rest; see adventures.json. */
+  adv: {},
 };
 
 const FILES = [
   "rules", "classes", "items", "abilities", "enemies", "conditions", "loot", "locations",
-  "dungeon_templates", "factions", "npc_templates", "quest_templates", "encounter_templates", "fallback",
+  "dungeon_templates", "factions", "npc_templates", "quest_templates", "encounter_templates", "fallback", "adventures",
 ];
 
 export async function loadData(): Promise<void> {
@@ -68,5 +70,6 @@ export function initData(j: Record<string, any>) {
   D.rumorTemplates = j.quest_templates.rumor_templates;
   D.encounters = j.encounter_templates;
   D.fallback = j.fallback;
+  D.adv = j.adventures;
   D.loaded = true;
 }

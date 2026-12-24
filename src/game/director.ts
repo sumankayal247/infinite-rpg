@@ -29,12 +29,16 @@ export function onDungeonCleared(S: GameState, dungeonId: string, faction: strin
   const out: string[] = [];
   for (const t of S.threads) {
     if (t.resolved) continue;
-    if (t.link_dungeon === dungeonId || t.factions.includes(faction)) {
-      t.pressure = clamp(t.pressure - (t.link_dungeon === dungeonId ? 45 : 15), 0, 100);
+    // A thread with no dungeon of its own is settled by cleaning up its region or breaking a faction behind it.
+    const main = t.link_dungeon ? t.link_dungeon === dungeonId : t.region === S.dungeons[dungeonId]?.region;
+    if (main || t.factions.includes(faction)) {
+      t.pressure = clamp(t.pressure - (main ? (t.link_dungeon ? 45 : 30) : 15), 0, 100);
       t.involvement++;
-      if (t.link_dungeon === dungeonId && t.pressure < 20) {
+      if ((main || !t.link_dungeon) && t.pressure < 20) {
         t.resolved = true; t.state = "resolved";
-        const msg = `Story thread resolved: ${t.title}.`;
+        const pay = 30 * t.importance + 20 * S.player.level;
+        S.player.gold += pay;
+        const msg = `Story thread resolved: ${t.title}. Those it touched raise ${pay} gold for you.`;
         out.push(msg); timeline(S, msg, "thread");
       }
     }

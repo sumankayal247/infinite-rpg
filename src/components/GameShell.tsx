@@ -45,7 +45,7 @@ export default function GameShell() {
         if (typing) { el.blur(); return; }
         if (ui.dice) { C.diceContinue(); return; }
         if (ui.modal === "levelup") { C.closeLevelUp(); return; }
-        const closable = ["settings", "legacy", "tavern", "worldmap", "newgame"];
+        const closable = ["settings", "legacy", "tavern", "worldmap", "newgame", "home"];
         if (ui.modal && closable.includes(ui.modal)) { ui.modal = ui.paused ? "pause" : null; if (!ui.paused) { /* resume */ } notify(); if (ui.modal === null) stage.refresh(); return; }
         if (ui.modal === "shop" || ui.modal === "smith") { import("@/game/town").then((t) => t.closeShop()); return; }
         C.pauseToggle(); return;
@@ -81,6 +81,8 @@ export default function GameShell() {
           else if (k === "k" && has.includes("smith")) t.openShop("smith");
           else if (k === "t" && has.includes("tavern")) t.openTavern();
           else if (k === "i" && has.includes("inn")) t.inn();
+          else if (k === "h") { ui.modal = "home"; notify(); }
+          else if (k === "e") void import("@/game/story").then((s) => s.explore());
           else if (k === "m") { ui.modal = "worldmap"; notify(); }
           else if (k === "l") C.openBuild();
         });
@@ -177,7 +179,7 @@ export default function GameShell() {
 const plain = (t: string) => t.replace(/d20\s?\[[^\]]*\](?:→\d+)?(?: \((?:ADV|DIS)\))?[^→]*?vs (?:AC|DC) \d+(?: \[[^\]]*\])? → /g, "").replace(/ \| .*$/, "");
 
 function Hud({ S, isMobile }: { S: any; isMobile: boolean }) {
-  const p = S.player; const d = deriveStats(p); const cal = calendar(S.hours);
+  const p = ui.frozen ? { ...S.player, ...ui.frozen } : S.player; const d = deriveStats(S.player); const cal = calendar(ui.frozen?.hours ?? S.hours);
   const cls = D.classMap[p.classId];
   const comb = ui.combat ? unit(ui.combat.cs, "hero") : null;
   const hp = comb ? ui.shownHp?.hero ?? comb.hp : p.hp; const res = comb ? comb.res : p.res;
@@ -189,7 +191,7 @@ function Hud({ S, isMobile }: { S: any; isMobile: boolean }) {
       <Bar v={p.xp} max={xpToNext(p.level)} cls="xp" label={`XP`} />
       <span className="gold">🪙{p.gold}</span>
       <span className="dim where">{cal.label} · {D.regionMap[S.loc.region].name}{wantedIn(S, S.loc.region) ? ` · ⚠${wantedIn(S, S.loc.region)}` : ""}</span>
-      {(p.points > 0 || p.featPicks > 0) && C.canBuild() ? <button className="btn sm good" onClick={C.openBuild}>★ Level up!</button> : null}
+      {(p.points > 0 || p.featPicks > 0 || p.masteryPicks > 0) && C.canBuild() ? <button className="btn sm good" onClick={C.openBuild}>★ Level up!</button> : null}
             <div className="hud-actions">
         {isMobile && (
           <button className="btn sm quiet menu-btn" aria-label="Open menu" onClick={() => { ui.drawer = !ui.drawer; notify(); }}>🎒 <span>Hero</span></button>
@@ -216,6 +218,7 @@ function ActionBar() {
       <div className="abstat">
         <b className={myTurn ? "good" : "dim"}>{myTurn ? "YOUR TURN" : cs.over ? "…" : "Enemy turn"}</b>
         <span className="dim">Round {cs.round}</span>
+        {cs.omen && <span className="gold" title={D.adv.omens[cs.omen]?.desc}>{D.adv.omens[cs.omen]?.icon} {D.adv.omens[cs.omen]?.name}</span>}
         <span data-off={hero.actions > 0 ? 0 : 1} title="Attack, cast, defend, dash… once per turn">● Action</span>
         <span data-off={hero.bonus ? 0 : 1} title="Potions and ◆ abilities">◆ Bonus</span>
         <span data-off={hero.reaction ? 0 : 1} title="Used automatically for opportunity attacks and parries">↺ Reaction</span>
@@ -226,7 +229,8 @@ function ActionBar() {
       <div className="foes">
         {cs.units.filter((u) => u.team === "enemy" && (ui.shownHp ? (ui.shownHp[u.id] ?? 0) > 0 : !u.dead)).map((u) => { const hp = ui.shownHp?.[u.id] ?? u.hp; return (
           <button key={u.id} className="foe" data-on={u.id === c.target ? 1 : 0} aria-label={`Target ${u.name}`} onClick={() => C.setTarget(u.id)} style={{ ["--hp" as any]: `${(hp / u.maxHp) * 100}%` }}>
-            <b>{u.name}</b><span>{hp}/{u.maxHp} · AC {u.ac} · {Math.abs(u.x - hero.x)}⇿ <em>{myTurn ? intentText(u) : ""}</em></span>
+            <b>{u.name}</b><span title={u.mod ? D.adv.eliteMods[u.mod].desc : undefined}>{u.barrier ? `🛡${u.barrier} ` : ""}{hp}/{u.maxHp} · AC {u.ac} · {Math.abs(u.x - hero.x)}⇿ <em>{myTurn ? intentText(u) : ""}</em></span>
+            {u.id === c.target && u.mod && <span className="gold">{D.adv.eliteMods[u.mod].icon} {D.adv.eliteMods[u.mod].desc}</span>}
             {u.id === c.target && <span className="dim">{knowsWeakness(S, u, cs) ? `weak: ${u.vuln.join(", ") || "none"}${u.resist.length ? ` · resists: ${u.resist.join(", ")}` : ""}` : "weakness unknown (Search)"}</span>}
           </button>); })}
       </div>

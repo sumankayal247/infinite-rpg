@@ -62,6 +62,41 @@ Each boss has its own mechanic, announced a turn ahead, and changes partway thro
 | Cinderwing | Takes off and strafes, later floods the edges with magma | Get clear, or hurt her enough to knock her down |
 | The Starless One | Pulls everyone in and collapses the centre, summons your reflection | Walk out before it lands |
 
+# Second round
+
+The same six perspectives played the updated game. This round was about more to do, more events and more mechanics.
+
+## Added: things to do
+
+| Feature | What it is |
+|---|---|
+| Happening now | Raids, festivals, plagues and other world events appear in town as scenes you can act on, with consequences that can return days later |
+| 48 written scenes, 138 choices | On the road, in town, in dungeons and with companions. Each option shows its odds, cost or fight |
+| Companion quests | Every companion has a two-part personal quest that ends in a lasting perk |
+| The Endless Rift | From level 4: floor after floor, a gift after each one, a boss with a relic every fifth |
+| Relics | 16 of them, claimed from bosses. Wear two, or three with a Trophy Hall |
+| Home | Six rooms with three levels each. They pass on to your heirs |
+| Mastery | At levels 6, 9, 12 and 15, permanently change one ability |
+| Dungeon omens | Eight conditions that change every fight in a dungeon for a reward |
+| Elite traits | Six, such as Volatile (explodes) and Warlord (empowers allies) |
+| Enchanting and tavern dice | New uses for gold and Mystic Dust |
+| Endings | Three ways to finish after the Starless One, with an epilogue. Two let you play on |
+| Oaths and a Legacy shop | Harder runs for more shards, and something to spend shards on |
+
+## Fixed
+
+| Complaint | Change |
+|---|---|
+| Quitting while the dice rolled avoided a bad result | The result is saved before the dice are shown, and a fight you owe starts when you return |
+| Theft and haggling could be retried by reloading | One try each per day |
+| A dungeon that monsters moved back into had no boss and could not be cleared | Fixed, and old saves are repaired |
+| Long trips and rests skipped world events | Each day is played out in turn |
+| A quest room could be missed for good | It is marked on the map and you can go back for it |
+| Winning a talk was sometimes unrelated to what was at stake | Choices act on the scene they belong to |
+| Pop-ups could slide sideways on phones, and Victory was cut off in upright fights | Fixed |
+| Heirs forgot their abilities; one with no feats left was still asked to choose | Fixed |
+| Later fights were too easy | Tougher foes from level 4 in scenes and, if you have companions, from level 6 in dungeons |
+
 ## Kept because reviewers liked it
 
 Title art and backdrops, pixel sprites, visible dice, the branching map, tactical combat, NPC memory, the living world, and resurrection with scars.
@@ -69,6 +104,7 @@ Title art and backdrops, pixel sprites, visible dice, the branching map, tactica
 ## Not done
 
 - New sprite art, animations and music
-- More endgame, and more things to spend gold on late in a campaign
-- More quest templates and companions
+- More companions and regions
+- Ordinary fights are still easy with two companions; bosses and deep Rift floors are the real test
+- Hazard labels can overlap when two hazards share a square
 - Smaller first download, and splitting up the large source files
