@@ -47,6 +47,21 @@ Six reviews (player, tester, veteran developer, D&D player, critic, hardcore pla
 
 Every conversation offers its own choices and pays out its own stake. There are 21 new rooms (obstacles, traps, puzzles, lore and choices), more narration, and recently seen rooms are skipped.
 
+## Added: boss fights
+
+Each boss has its own mechanic, announced a turn ahead, and changes partway through the fight.
+
+| Boss | What it does | The answer |
+|---|---|---|
+| Grumblerot, Goblin King | Calls guards and hides behind them for half damage | Clear the guards |
+| Grist the Butcher | Marks squares for a cleaver drop, later hooks you in first | Step out; a miss leaves him open |
+| Vessa, the Web Queen | Lays eggs that hatch, later webs the floor | Break the eggs; fire helps |
+| Vorath the Pale | A phylactery heals him and revives him once | Break it, which also stuns him |
+| Frostmaw | Avalanche hits everywhere but one gap, later wears ice armour | Reach the gap; use fire, a critical or a Shove |
+| Archon Veyl | Sings three verses, then a blast nobody can dodge | Deal enough damage in one round, or Defend |
+| Cinderwing | Takes off and strafes, later floods the edges with magma | Get clear, or hurt her enough to knock her down |
+| The Starless One | Pulls everyone in and collapses the centre, summons your reflection | Walk out before it lands |
+
 ## Kept because reviewers liked it
 
 Title art and backdrops, pixel sprites, visible dice, the branching map, tactical combat, NPC memory, the living world, and resurrection with scars.
@@ -54,7 +69,6 @@ Title art and backdrops, pixel sprites, visible dice, the branching map, tactica
 ## Not done
 
 - New sprite art, animations and music
-- A unique mechanic or second phase for each boss
 - More endgame, and more things to spend gold on late in a campaign
 - More quest templates and companions
 - Smaller first download, and splitting up the large source files

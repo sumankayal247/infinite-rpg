@@ -10,6 +10,7 @@ import { calendar } from "@/game/calendar";
 import { deriveStats, xpToNext } from "@/game/engine";
 import { Overlays, Typed, FreeformBox } from "./Overlays";
 import { reachable } from "@/game/dungeon";
+import { bossTip } from "@/game/bosses";
 import { Bar, SidePanel } from "./Panels";
 import { combatActions } from "./actions";
 import { wantedIn } from "@/game/crime";
@@ -249,7 +250,10 @@ function ActionBar() {
 /** One short, contextual lesson at a time; silent once the player has a few fights behind them (except for low health). */
 function combatTip(S: any, cs: any, hero: any, myTurn: boolean, pots: any[]): string {
   if (!myTurn) return "";
+  if (cs.arena.marks?.some((m: any) => hero.x >= m.from && hero.x <= m.to)) return bossTip(cs, hero);
   if (hero.hp < hero.maxHp * 0.4 && hero.bonus && pots.some((i) => D.items[i.id].effect?.heal)) return "You're badly hurt. A potion only costs your bonus action, so you can drink and still attack.";
+  const boss = bossTip(cs, hero);
+  if (boss) return boss;
   if (S.stats.combats >= 3) return "";
   if (S.stats.combats === 0) return hero.actions > 0 ? "Each turn you get one action, one bonus action (◆) and some movement. Attack walks you into reach by itself." : "Action spent. Use a bonus action if you have one, then end your turn.";
   if (S.stats.combats === 1) return hero.resType === "rage" ? "You gain Rage by hitting and being hit. Spend it on Power Strike." : "The red text on each foe shows what it plans to do next. Defend against the big hits.";

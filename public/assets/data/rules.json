@@ -28,7 +28,7 @@
   "enemy_scale": { "hp": 0.22, "atk": 0.5, "dmg": 0.34, "ac": 0.2, "xp": 0.5 },
   "price": { "sell_ratio": 0.4, "repair_per_dur": 2, "upgrade_base": 60, "upgrade_mult": 1.7, "max_upgrade": 5, "respec_base": 40, "resurrect_base": 40, "rest_inn": 12, "heal_wound": 60 },
   "breather": 0.25,
-  "boss_scale": { "hp": [0.75, 1, 1.45], "atk": [0, 0, 1], "single_action_max_level": 4, "extra_action_level": 8, "late_level": 9, "late_hp": [0.85, 1.5, 1.7] },
+  "boss_scale": { "hp": [0.75, 1, 1.45], "atk": [0, 0, 1], "single_action_max_level": 4, "extra_action_level": 8, "late_level": 10, "late_hp": [0.85, 1.5, 1.7] },
   "affixes": {
     "vicious": { "name": "Vicious", "desc": "+1d4 fire damage", "tier": 1, "slots": ["weapon"], "effects": ["fire_damage"] },
     "rimed": { "name": "Rimed", "desc": "+1d4 cold damage", "tier": 1, "slots": ["weapon"], "effects": ["cold_damage"] },

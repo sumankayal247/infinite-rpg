@@ -117,9 +117,9 @@ class MapS extends Phaser.Scene {
 }
 
 class Combat extends Phaser.Scene {
-  views: any = {}; cs: any; particles: any; fl: any[] = []; fli = 0; arena: any; arrow: any; tmark: any; ground = 402; hzText: any[] = []; small = false; hallu: any; rollTxt: any; banner: any; biome = "forest";
+  views: any = {}; cs: any; particles: any; fl: any[] = []; fli = 0; arena: any; arrow: any; tmark: any; ground = 402; hzText: any[] = []; marks: any[] = []; mk: any; mkText: any[] = []; small = false; hallu: any; rollTxt: any; banner: any; biome = "forest";
   constructor() { super("combat"); }
-  init(d: any) { this.biome = d?.biome ?? "forest"; this.views = {}; this.fl = []; this.fli = 0; this.hzText = []; }
+  init(d: any) { this.biome = d?.biome ?? "forest"; this.views = {}; this.fl = []; this.fli = 0; this.hzText = []; this.mkText = []; }
   xFor(x: number) { return 120 + x * 90; }
   create() {
     if (!ui.combat) return;
@@ -135,7 +135,9 @@ class Combat extends Phaser.Scene {
     this.tmark = this.add.text(0, 0, "◆", ts(18, "#ff5c5c")).setOrigin(0.5).setDepth(40).setVisible(false);
     this.rollTxt = this.add.text(W / 2, 40, "", ts(20, "#fff", { backgroundColor: "#1b1030cc", padding: { x: 10, y: 6 } })).setOrigin(0.5).setDepth(80).setVisible(false);
     this.banner = this.add.text(W / 2, 90, "", ts(28, "#ffd166")).setOrigin(0.5).setDepth(80).setVisible(false);
-    this.drawArena();
+    this.mk = this.add.graphics().setDepth(4);
+    this.tweens.add({ targets: this.mk, alpha: 0.45, duration: 420, yoyo: true, repeat: -1 });
+    this.drawArena(); this.drawMarks(cs.arena.marks ?? []);
     for (const u of cs.units) this.makeView(u, false);
     stage.refresh = () => this.drawArena();
     stage.selectTarget = (id: string | null) => this.setMark(id);
@@ -166,6 +168,18 @@ class Combat extends Phaser.Scene {
       g.fillStyle(c, 0.85); g.fillRect(x0, gy - 4, w, 10);
       g.lineStyle(2, c, 1); g.strokeRect(x0, gy - 34, w, 40);
       label(x0 + w / 2 + 0, `${this.small ? "" : "⚠ "}${h.type} ${h.dice}`, h.color);
+    }
+  }
+  /** Squares a boss is about to hit: hatched, outlined and named, so colour isn't the only cue. */
+  drawMarks(ms: any[]) {
+    const g = this.mk, gy = this.ground; g.clear();
+    this.mkText.forEach((t) => t.destroy()); this.mkText = [];
+    for (const m of ms) {
+      const c = col(m.color), x0 = this.xFor(m.from) - 43, w = (m.to - m.from + 1) * 90 - 4;
+      g.fillStyle(c, 0.35); g.fillRect(x0, gy - 8, w, 30);
+      g.lineStyle(4, c, 1); g.strokeRect(x0, gy - 8, w, 30);
+      g.lineStyle(3, c, 0.8); for (let x = x0 + 12; x < x0 + w - 10; x += 24) g.lineBetween(x, gy + 20, x + 14, gy - 6);
+      this.mkText.push(this.add.text(x0 + w / 2, gy + 56, `⚠ ${m.name}`, ts(this.small ? 26 : 18, m.color)).setOrigin(0.5).setDepth(5));
     }
   }
   makeView(u: any, pop: boolean) {
@@ -250,6 +264,21 @@ class Combat extends Phaser.Scene {
     if (ev.t === "act" || ev.t === "fx") { const p = this.views[ev.id ?? ev.src]; p?.plan?.setText(""); }
     const V = (id: string) => this.views[id];
     switch (ev.t) {
+      case "marks": this.drawMarks(ev.marks); await delay(ev.marks.length ? 250 : 0); break;
+      case "boom": {
+        const c = col(ev.color), x0 = this.xFor(ev.from) - 45, w = (ev.to - ev.from + 1) * 90;
+        const r = this.add.rectangle(x0 + w / 2, this.ground, w, 330, c, 0.75).setOrigin(0.5, 1).setDepth(45);
+        this.tweens.add({ targets: r, alpha: 0, scaleX: 1.05, duration: 420, onComplete: () => r.destroy() });
+        for (let x = ev.from; x <= ev.to; x++) this.particles.burst(this.xFor(x), this.ground, c, 12, 240, { up: true, g: 260 });
+        this.shake(5); sfx("crit"); await delay(260); break;
+      }
+      case "boss": {
+        const t = this.add.text(W / 2, 150, ev.text, ts(this.small ? 44 : 34, "#ffd166", { backgroundColor: "#2a0a18e6", padding: { x: 18, y: 8 } })).setOrigin(0.5).setDepth(85).setScale(0.6);
+        if (t.width > W - 40) t.setFontSize(((this.small ? 44 : 34) * (W - 40)) / t.width);
+        this.tweens.add({ targets: t, scale: 1, duration: 160, ease: "Back.easeOut" });
+        this.tweens.add({ targets: t, alpha: 0, delay: 1300, duration: 350, onComplete: () => t.destroy() });
+        sfx("spell"); await delay(650); break;
+      }
       case "round": this.banner.setText(`ROUND ${ev.n}`).setVisible(true).setAlpha(1); this.tweens.add({ targets: this.banner, alpha: 0, y: 70, duration: 700, onComplete: () => { this.banner.y = 90; this.banner.setVisible(false); } }); break;
       case "turn": { const v = V(ev.id); if (v) { this.labels(v); this.arrow.setVisible(true).setData("id", ev.id); } break; }
       case "roll": {
